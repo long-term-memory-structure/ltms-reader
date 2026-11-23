@@ -6,23 +6,23 @@ Comments and documents only: no code changed. Every `.mjs` file of `src/` and `b
 (the first entry), so what 0.1.1's notes say was measured at its code holds at this release's, and so do its Known
 limits.
 
-- **The shipped comments in plain words.** The comments of `src/` named findings by the labels the reviews that found
-  them gave them (66 places, 32 labels), a reviewer by a letter (twice) and the second machine of the tests by its name
-  in the maintainer's setup (once); and one label of a review round, its two words on two lines, had stayed after
-  0.1.1's own pass took the session and round labels out of the comments. Each is now the plain words of what it pointed
-  to, or is gone where the comment already says it: 70 places in 13 files, nothing but comments. Kept, as they are no
-  labels: V8, the JavaScript engine; V3, in the Unicode License's title; and the rules of UAX #9 and UAX #14 (W1 to W7,
-  N0 to N2, LB9 and the rest). That no code changed was checked by two tokenizers, each over every `.mjs` file of `src/`
-  and `bin/` at 0.1.1 and here, comments left out, file by file: acorn 8.19.0, the copy Node 26.13.1 ships, each token's
-  type and value (53,510 tokens each side; 0 of 19 files differ), and TypeScript 5.7.2's parser, every token of each
-  file's syntax tree, its kind and its text (52,198 tokens each side, 0 parse errors; 0 of 19 files differ). Each found,
-  in its file alone, a number, a string, a semicolon, a regular expression, a template's text and a trailing comma
-  changed on purpose in a copy of 0.1.1, and found nothing where a comment was changed. Neither sees where a line break
-  falls between two tokens, which automatic semicolon insertion reads and a block comment's lines can move: acorn's
-  tokens, each with whether a line break comes before it, give 0 of 19 files differing too (2,936 tokens after a line
-  break each side), and found a `return /*` and `*/ out;` put on two lines on purpose, which both tokenizers pass. Three
-  of the files are among those the VS Code extension takes from this package (`src/engine.mjs`, `src/helper.mjs`,
-  `src/view.mjs`), their comments only.
+- **The shipped comments in plain words.** The comments of `src/` named findings and decided items by labels from the
+  project's own work, which a reader of the package cannot resolve (66 places, 32 labels), a reviewer by a letter
+  (twice) and the second machine of the tests by its name in the maintainer's setup (once); and one label of a review
+  round, its two words on two lines, had stayed after 0.1.1's own pass took the session and round labels out of the
+  comments. Each is now the plain words of what it pointed to, or is gone where the comment already says it: 70 places
+  in 13 files, nothing but comments. Kept, as they are no labels: V8, the JavaScript engine; V3, in the Unicode
+  License's title; and the rules of UAX #9 and UAX #14 (W1 to W7, N0 to N2, LB9 and the rest). That no code changed was
+  checked by two tokenizers, each over every `.mjs` file of `src/` and `bin/` at 0.1.1 and here, comments left out, file
+  by file: acorn 8.19.0, the copy Node 26.13.1 ships, each token's type and value (53,510 tokens each side; 0 of 19
+  files differ), and TypeScript 5.7.2's parser, every token of each file's syntax tree, its kind and its text (52,198
+  tokens each side, 0 parse errors; 0 of 19 files differ). Each found, in its file alone, a number, a string, a
+  semicolon, a regular expression, a template's text and a trailing comma changed on purpose in a copy of 0.1.1, and
+  found nothing where a comment was changed. Neither sees where a line break falls between two tokens, which automatic
+  semicolon insertion reads and a block comment's lines can move: acorn's tokens, each with whether a line break comes
+  before it, give 0 of 19 files differing too (2,936 tokens after a line break each side), and found a `return /*` and
+  `*/ out;` put on two lines on purpose, which both tokenizers pass. Three of the files are among those the VS Code
+  extension takes from this package (`src/engine.mjs`, `src/helper.mjs`, `src/view.mjs`), their comments only.
 - Tests: 444, none changed. Run at this release's code on 2026-11-23, on Node 24.18.0 on a second machine, as `npm test`
   runs them, with the pinned Unicode files named: 444 passing, 0 failing, 0 skipped, as at 0.1.1 (Unicode's conformance
   test: 91,707 cases, the 102 with an explicit formatting character left out, 91,605 passed). The other Node lines'
