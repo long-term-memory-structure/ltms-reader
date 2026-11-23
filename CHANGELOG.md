@@ -75,8 +75,8 @@ limits.
   given to the reader, and a compile cache under `$TMPDIR` (npm's own `cli.js` turns Node's compile cache on). npm
   12.2.2 wrote a UUID in a path as `***`, a transcript's name among them. Installed (`npm install -g ltms-reader`, then
   `ltms-reader`), the reader runs without npm, and without them. Found on 2026-11-16 in npm's log of a run through
-  `npx`, and on 2026-11-17 with npm 12.2.2; the README has said so since 0.1.0, and no entry of this file did; not run
-  with a later npm.
+  `npx`, and the `***` with npm 12.2.2 before 0.1.0's release; the README has said so since 0.1.0, and no entry of this
+  file did; not run with a later npm.
 
 0.1.1's Known limits (below) still hold: this release's code is 0.1.1's.
 
