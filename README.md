@@ -84,9 +84,10 @@ out and asks before it pastes a control character, Ctrl-C among them, and the xt
   through the pipes of the ltms commands it runs; this reader is for the person whose transcripts they are.)
 - **It writes no file and uses no network.** It reads the transcripts under the folder it is given, and runs ltms's
   commands (`index`, `search`, `skeleton`) as local processes, which read the same files and write only to the reader.
-  Run through `npx`, npm writes files of its own: a log of each run under `~/.npm/_logs`, which names the folder or file
-  given (npm 12.2.2 writes a UUID in a path as `***`, a transcript's name among them), and a compile cache under
-  `$TMPDIR`; installed (`npm install -g ltms-reader`, then `ltms-reader`), it runs without npm, and without them.
+  Run through `npx`, npm writes files of its own: a log of each run under `~/.npm/_logs`,
+  which names the folder or file given (npm 12.2.2 writes a UUID in a path as `***`, a
+  transcript's name among them), and a compile cache under `$TMPDIR` (a known limit); installed
+  (`npm install -g ltms-reader`, then `ltms-reader`), it runs without npm, and without them.
 - An error inside it, in the screen's process or in the command's own, is printed after the terminal is restored, by
   its kind and where in this package it happened, not by its message, which could quote a transcript.
 
