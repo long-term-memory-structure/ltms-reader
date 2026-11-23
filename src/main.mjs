@@ -1,10 +1,11 @@
 // src/main.mjs — the command: its arguments, the refusals made before anything is read, then the screen until a way
 // out, and the terminal restored on each: q (exit 0), Ctrl-C (130), SIGINT (130), SIGHUP (129), SIGTERM (143), the
-// command's process gone (its IPC channel closes; where a shell has taken the terminal back and set its own modes, this
-// process then ends by SIGKILL, no one waiting for its code), and an uncaught error (1), which is printed after the
-// restore. An error is printed by its kind and where it happened in this package, not by its message, which could quote
-// a transcript (ltms's own rule); a refusal of this package's own (a file too large, a name refused) is printed whole:
-// it holds paths and sizes, never a transcript's text.
+// command's process gone (its IPC channel closes; this process then ends by SIGKILL, no one waiting for its code, but
+// by Node's own exit, 129, where a shell has taken the terminal back and either the terminal's modes are still the
+// screen's raw ones, as a shell that sets none leaves them, or those could not be read), and an uncaught error (1),
+// which is printed after the restore. An error is printed by its kind and where it happened in this package, not by its
+// message, which could quote a transcript (ltms's own rule); a refusal of this package's own (a file too large, a name
+// refused) is printed whole: it holds paths and sizes, never a transcript's text.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
