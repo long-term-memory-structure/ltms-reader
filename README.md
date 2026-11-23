@@ -256,8 +256,8 @@ out and asks before it pastes a control character, Ctrl-C among them, and the xt
   the one with a transcript's name 30 (the name measured), and the search line 26; at 30 columns: the sessions' line 38
   and the search line 31 (the transcript's name, 30, fits). The reader turns wrapping at the last column off, so a
   terminal stops such a row at its edge, the edge's cell holding the last character written to the row (measured on VS
-  Code 1.147.0's xterm.js, its headless build; on the other terminals reasoned, not measured). A known limit, left as it
-  is.
+  Code 1.147.0's xterm.js, its headless build; on the other terminals reasoned, not measured).
+  A known limit, left as it is.
 - A paragraph's levels are resolved once, when a line of it is first drawn, and kept for the last two drawn of 4,096
   UTF-16 code units or more (a character past U+FFFF counts two). For a record of one paragraph of 4,000,000
   characters (`אבג ` 1,000,000 times), measured on 2026-11-22 on one machine, the first frame of a page in its middle
@@ -299,9 +299,10 @@ each line, and under `=100` on each but Node 20 (where a test means no memory fl
 reads that turn in a process of its own, without `NODE_OPTIONS`): on Node 20 under `=100`, the process of the record
 view's tests was ended by SIGABRT in some runs, on 2026-11-22: at the code of 345fb01 (0.1.1's but for `--help`'s
 parenthetical, with its test, and comments), in 2 of 5 runs of the whole suite and 9 of 20 of that file alone in the
-runs for the release, and in 3 of 5 and 6 of 20 in an independent re-check's; at 3f8de47, 0.1.1's code, in 2 of 5 and 5
-of 20 in the release's (Node's heap ran out in its test of a record nested 990 deep, a test that gives the record rule
-more memory than its process has, after the file's test of a paragraph of 200,000 paths: the CHANGELOG's Tests line).
+runs for 0.1.1's release, and in 3 of 5 and 6 of 20 in an independent re-check's; at 3f8de47,
+0.1.1's code, in 2 of 5 and 5 of 20 in more runs for 0.1.1's release (Node's heap ran out in its
+test of a record nested 990 deep, a test that gives the record rule more memory than its process
+has, after the file's test of a paragraph of 200,000 paths: 0.1.1's Tests line in the CHANGELOG).
 Run again at this release's code on 2026-11-23, on Node 24.18.0 on the second machine: 444 tests, 444 passed. The tests
 run the session, turn and record views (as text and as JSON) at 80 x 24 and 200 x 60 over ltms's own synthetic
 transcripts (`test/fixtures/ltms`) and the reader's (`test/fixtures/hebrew-english.jsonl`, `escapes.jsonl` and
