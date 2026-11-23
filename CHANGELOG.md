@@ -27,6 +27,58 @@ limits.
   runs them, with the pinned Unicode files named: 444 passing, 0 failing, 0 skipped, as at 0.1.1 (Unicode's conformance
   test: 91,707 cases, the 102 with an explicit formatting character left out, 91,605 passed). The other Node lines'
   figures are 0.1.1's, at the same code.
+- **Clarifications of 0.1.1's notes.** Its section below is as it was released. Where one of its sentences can be read
+  otherwise than it means, the sentence, and what it means:
+  - The bullet on `--help`, the keys screen and the refusal, "and that, for a line that begins with a right-to-left
+    letter, this was measured only with Hebrew letters without points, in no line wider than 0.1.0's": "this" is what
+    `--help` says before it, that a terminal that lays text out itself with a left-to-right base for each line keeps the
+    reader's order; "in no line wider than 0.1.0's" is said of `--help`'s own lines (116 columns, 0.1.0's widest, which
+    a test pins).
+  - The Tests line, "Each of these but that test was found by changing the reader or the tests on purpose": "these" are
+    the tests of the sentence before it (the LRM, LRO and PDF taken from the tests' own constants; where the LRM and LRO
+    go in a styled segment and past U+FFFF; the check that they sit where a grapheme cluster ends; "that test", the path
+    rule's) and the rows the walk requires; not the whole list of new tests: `--help`'s widths and the keys screen's
+    sentence came with the check of 0.1.1's claims (the bullet before it).
+  - The Tests line, "its abort needs the file's test of a right-to-left paragraph of 200,000 paths to have run before
+    it": in the runs made, it came only where that test had run before it (0 of 70 runs without it, and 0 of 80 in an
+    independent re-check's runs at 0.1.1's code, under the same conditions); "needs" is read from that, not measured.
+    And "what of that test's run it needs was not measured": it was looked for and not found: 0 of 30 runs with three
+    other paragraphs laid out between the two tests, 5 of 20 with a test there that lays nothing out. With that test
+    right before it: 10 of 40, and 8 of 20 in the re-check's runs. And "a fresh process a run": each run in a new
+    process of its own.
+  - The Tests line, "in 2 of 5 runs of the whole suite and 9 of 20 runs of that file alone, in a second set of runs 3 of
+    5 and 6 of 20, and in a third, at this release's code, 2 of 5 and 5 of 20": the first set was run for the release
+    and the second by an independent re-check, both on 2026-11-22 at the code of 345fb01, which is 0.1.1's but for
+    `--help`'s parenthetical (rewritten in 035be49, with its test) and comments; the third, run for the release, at
+    3f8de47, 0.1.1's code.
+  - The transcript's Known limit, "and one over 480 MB at all": one over 480 MB is refused at every memory setting.
+  - The screen's process's Known limit, "learns of it by an IPC channel between the two, which closes, restores the
+    terminal and ends": the channel closes; the screen's process then restores the terminal and ends.
+  - The narrow screen's Known limit, "at 30 columns, 38 and 31": at 30 columns the line that says the sessions are being
+    read is 38 columns wide and the search line 31; the line with a transcript's name (30 columns, the one measured)
+    fits.
+  - The end of the Known limits, "each measured again at this release's code or traced to the run that measured it": or
+    read in the code, or reasoned; each entry says which (that both processes killed at once leave nothing to restore
+    the terminal is reasoned, not run; the kept list of sessions is read in `src/engine.mjs` and `src/app.mjs`).
+  - The README: its sentences of the same wording say what they mean (the narrow screen, the three sets of runs), and
+    its note on what the tests do with `NODE_OPTIONS` is said plainly.
+- **Said by the README since 0.1.0, and not as a change before:** the reader's Unicode Bidirectional Algorithm
+  (`src/bidi.mjs`) is checked against Unicode's conformance test, `BidiCharacterTest.txt` 17.0.0, in every case without
+  an explicit formatting character (the reader shows such a character as an escape and never applies it): the test
+  leaves out the 102 cases with one and asserts that count, as it did at 0.1.0 (read in `test/bidi.test.mjs`, at 0.1.0
+  and here); at this release's code, 91,707 cases, 91,605 tested, 91,605 passed (above). Not a limit: a note of since
+  when it holds.
+
+### Known limits
+
+- Run through `npx`, npm writes files of its own: a log of each run under `~/.npm/_logs`, which names the folder or file
+  given to the reader, and a compile cache under `$TMPDIR` (npm's own `cli.js` turns Node's compile cache on). npm
+  12.2.2 wrote a UUID in a path as `***`, a transcript's name among them. Installed (`npm install -g ltms-reader`, then
+  `ltms-reader`), the reader runs without npm, and without them. Found on 2026-11-16 in npm's log of a run through
+  `npx`, and on 2026-11-17 with npm 12.2.2; the README has said so since 0.1.0, and no entry of this file did; not run
+  with a later npm.
+
+0.1.1's Known limits (below) still hold: this release's code is 0.1.1's.
 
 ## 0.1.1 (2026-11-22)
 
