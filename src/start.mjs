@@ -62,7 +62,7 @@ export function notTerminal(stdin, stdout) {
   if (inTty && outTty) return null;
   const which = !inTty && !outTty ? 'stdin and stdout are not terminals' : !outTty ? 'stdout is not a terminal' : 'stdin is not a terminal';
   // the commands are written as npx runs them, so that they run as they are written: installing ltms-reader does not put
-  // ltms on the PATH (R.F13)
+  // ltms on the PATH
   return `ltms-reader: ${which}, so nothing was read.
 ltms-reader shows transcripts on a terminal's screen only: it writes none of their text to a pipe, a file or a log.
 For lines to read or to pipe, ltms is the command, from the package ltms-reader is built on.

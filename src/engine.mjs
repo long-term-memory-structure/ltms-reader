@@ -186,7 +186,7 @@ export class Engine {
   shown(p) { const h = homedir(); return h && (p === h || p.startsWith(`${h}${path.sep}`)) ? `~${p.slice(h.length)}` : p; }
 
   /**
-   * Each project's working directory (A.F16: the folder's name is the path with every other character written as -,
+   * Each project's working directory (the folder's name is the path with every other character written as -,
    * which cannot be read back): the cwd its newest transcript's first records hold, read from that file's first 64 KB
    * only, without blocking the editor's process; with ~ for home; null when no complete line there says it. The projects
    * as projects() listed them (names, newest files).
@@ -352,12 +352,12 @@ export class Engine {
     }
     const t0 = Date.now();
     // the groups take in the files of the same names that ltms does not list (in a session's own folder, with no turn):
-    // a row names every copy the session view names (B15)
+    // a row names every copy the session view names
     const listed = new Set(lines.map((l) => l.file)), named = new Set(lines.map((l) => l.file.slice(l.file.lastIndexOf('/') + 1)));
     const extra = now.w.files.map((f) => f.rel).filter((r) => !listed.has(r) && named.has(r.slice(r.lastIndexOf('/') + 1)));
     const groups = await this.groupsOf(project, [...listed, ...extra]);
     const lineOf = new Map(lines.map((l) => [l.file, l]));
-    // A1: the bytes are compared after ltms read the files, and a file can change during a run: a copy's line is folded
+    // the bytes are compared after ltms read the files, and a file can change during a run: a copy's line is folded
     // only when ltms printed the same as for the copy shown in every field read from the transcript's bytes (not its
     // path, nor its agents, which ltms counts in each copy's own folder: the session's head links every copy); else it
     // stays, marked
@@ -378,7 +378,7 @@ export class Engine {
     return value;
   }
 
-  /** B3: what ltms index printed for this file in the list read last, if it printed a line for it; else undefined. */
+  /** What ltms index printed for this file in the list read last, if it printed a line for it; else undefined. */
   ltmsLine(project, file) { try { return this.indexCache.get(this.projectDir(project))?.lines?.get(file); } catch { return undefined; } }
 
   /** The agent transcripts of a session: every agent-*.jsonl at any depth of its own folder, as ltms index counts them
@@ -402,7 +402,7 @@ export class Engine {
    *  project (null), at any depth; identical copies come back once (the copy Claude Code keeps first), naming the rest. */
   async resolve(project, prefix, { prefer = null } = {}) {
     if (typeof prefix !== 'string' || !/^(?:agent-[0-9A-Za-z._-]{1,8}|[0-9A-Za-z._-]{1,8})$/.test(prefix)) throw new Refusal('bad-name', `${JSON.stringify(prefix)} is not an address prefix (the first 8 characters of a session's file name, or agent- and the first 8 of an agent's id)`);
-    // over every project, the one the page shows is looked in first, and alone when it holds the prefix (A7)
+    // over every project, the one the page shows is looked in first, and alone when it holds the prefix
     if (project === null && typeof prefer === 'string') { let here = []; try { here = await this.resolve(prefer, prefix); } catch {} if (here.length) return here; }
     const names = project === null ? this.projects().projects.filter((p) => !p.unreadable).map((p) => p.name) : [project];
     const found = [];
@@ -457,7 +457,7 @@ export class Engine {
     }
     // identical copies (one name, the same bytes, in one project) hold the same hits. On this page, each group's copies
     // are folded under the first of them present (by place); that one is marked as a copy when the copy shown first is not
-    // on this page. A1: a copy is folded only when each of its hits on this page is one the kept copy has here too (the
+    // on this page. A copy is folded only when each of its hits on this page is one the kept copy has here too (the
     // bytes are compared after ltms read them, and a file can change during a run); else it stays, marked.
     const folded = new Set();
     const hitsOf = new Map();

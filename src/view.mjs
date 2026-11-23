@@ -24,16 +24,16 @@ export const flat = (c) => (typeof c === 'string' ? c : Array.isArray(c) ? c.map
 
 const GRAPHEMES = typeof Intl?.Segmenter === 'function' ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
 
-/** At most n UTF-16 units of s, cut at the last grapheme cluster boundary at or before n (R.F4: a cut by units alone
+/** At most n UTF-16 units of s, cut at the last grapheme cluster boundary at or before n (once a cut by units alone
  *  left a pointed letter without some of its marks, and the page and the screen drew it so), and how many units were
  *  left out. The boundaries are those of the whole text, by ICU: the cut is where the cluster that holds the unit at n
  *  begins (Intl.Segmenter's containing(), which ICU answers from the characters around n: its break iterator backs up
  *  to a place its rules call safe, then goes forward, so that the cost is that of the clusters there, not of the text
  *  before them). A boundary at or before n depends on the text before it and the code point at it, so the text is given
  *  to ICU up to the code point at n. History: segmenting the 512 units before n as if they began a text cut inside a
- *  cluster longer than that (N4); then a look-back to a boundary the characters around it guaranteed asked ICU once per
+ *  cluster longer than that; then a look-back to a boundary the characters around it guaranteed asked ICU once per
  *  printable ASCII character it passed, back to the text's start when a Prepend character stood before each one: 9.4 s
- *  at 4,000,000 units (R2); and segmenting every text from its start made opening R's 14 MB record 1.6 s, from 60 ms.
+ *  at 4,000,000 units; and segmenting every text from its start made opening a 14 MB Hebrew record 1.6 s, from 60 ms.
  *  Without Intl.Segmenter, never inside a surrogate pair. */
 export function clip(s, n) {
   if (typeof s !== 'string') return { text: '', more: 0 };
@@ -53,7 +53,7 @@ const str = (v) => (typeof v === 'string' ? v : undefined);
 const least = (xs) => xs.reduce((m, x) => (x < m ? x : m), Infinity);
 const most = (xs) => xs.reduce((m, x) => (x > m ? x : m), -Infinity);
 
-/** A command typed in Claude Code (A.F18): the harness writes it into the prompt's text as markup,
+/** A command typed in Claude Code: the harness writes it into the prompt's text as markup,
  *  <command-name>/compact</command-name> with <command-args>; its name and arguments, or null for any other text. */
 export function commandOf(text) {
   const m = /<command-name>([^<]{1,200})<\/command-name>/.exec(typeof text === 'string' ? text : '');
@@ -63,7 +63,7 @@ export function commandOf(text) {
 }
 /** v as JSON ('' for undefined), indented by `space`; "(too large to write out)" when it cannot be written. A value whose
  *  indented JSON would pass JavaScript's limit on a string's length is measured first (jsonSize) and never handed to
- *  JSON.stringify, which on Node 20 held some 800 MB before the heap ran out (N3; Node 26 threw at once). Without an
+ *  JSON.stringify, which on Node 20 held some 800 MB before the heap ran out (Node 26 threw at once). Without an
  *  indent, JSON is no longer than the line the value was read from. */
 const json = (v, space) => {
   if (space && jsonSize(v, space).units > STRING_MAX_UNITS) return '(too large to write out)';
@@ -289,9 +289,8 @@ export function jsonSize(v, indent) {
  * it (jsonSize): the record as JSON (indent 1) and each part shown as JSON (indent 2), whole, before they are clipped;
  * each at one byte a unit, two when it holds a character past U+00FF, as V8 keeps a string; one longer than
  * STRING_MAX_UNITS is never written (json() measures it first, and does not hand it to JSON.stringify) and counts
- * nothing. N3: JSON is
- * indented once more at each level a value is nested in, so that a list nested 990 deep, on a line of 0.8 MB, is written
- * as 399,389,570 units.
+ * nothing. JSON is indented once more at each level a value is nested in, so that a list nested 990 deep, on a line of
+ * 0.8 MB, is written as 399,389,570 units.
  */
 export function recordViewBytes(t, line) {
   const i = recordIndexAt(t, line);

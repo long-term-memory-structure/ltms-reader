@@ -234,7 +234,7 @@ export class App {
 
   /** Push the record on a line: refused, before anything of it is laid out, when its view would not fit in this
    *  process's memory beside the transcript's parse (src/reading.mjs recordTooLarge), by its line's size, then by the
-   *  JSON its view would write, measured by walking the record (view.mjs recordViewBytes, N3; walked only when its line
+   *  JSON its view would write, measured by walking the record (view.mjs recordViewBytes; walked only when its line
    *  passes): the view says so, with the NODE_OPTIONS that would let it be shown. */
   pushRecord(project, file, doc, line) {
     const i = recordIndexAt(doc.t, line);
@@ -259,7 +259,7 @@ export class App {
     try { p = Promise.resolve(this.source.search({ project: v.project, q: v.q, skip: v.skip, max: v.max })); } catch (e) { p = Promise.reject(e); }
     this.track(p.then((r) => {
       v.result = r; v.rows = searchRows(r);
-      // the first matching turn selected, so that Enter opens it at its first match (R.F7: the session's row above it
+      // the first matching turn selected, so that Enter opens it at its first match (once the session's row above it
       // was selected, and Enter opened the session)
       const hit = v.rows.findIndex((x) => x.kind === 'hit');
       v.sel = hit >= 0 ? hit : Math.max(0, v.rows.findIndex((x) => x.kind !== 'info')); v.top = 0;
@@ -279,7 +279,7 @@ export class App {
   // ---- keys -----------------------------------------------------------------------------------------------------------
   /** One keypress, as readline's emitKeypressEvents gives it: the string, and { name, ctrl, meta, shift, sequence }. A
    *  paste (bracketed by the terminal: readline's paste-start and paste-end) is text: into the line being typed, its new
-   *  lines and tabs as spaces, never submitting it; with no line being typed, nothing (R.F8). Ctrl-C quits even then. */
+   *  lines and tabs as spaces, never submitting it; with no line being typed, nothing. Ctrl-C quits even then. */
   key(str, k = {}) {
     if (this.quitting !== null) return;
     if (k.ctrl && k.name === 'c') return this.exit(130);
@@ -290,7 +290,7 @@ export class App {
     }
     this.state.note = null;
     if (this.state.input) { this.inputKey(str, k); return this.changed(); }
-    // the keys screen: q quits there too (R.F11), any other key goes back
+    // the keys screen: q quits there too (as the README's keys say), any other key goes back
     if (this.state.help) { if (k.name === 'q' && !k.ctrl && !k.meta) return this.exit(0); this.state.help = false; return this.changed(); }
     const v = top(this.state);
     const name = k.name;

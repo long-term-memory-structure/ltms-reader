@@ -1,9 +1,10 @@
 // src/main.mjs — the command: its arguments, the refusals made before anything is read, then the screen until a way
 // out, and the terminal restored on each: q (exit 0), Ctrl-C (130), SIGINT (130), SIGHUP (129), SIGTERM (143), the
-// command's process gone (N5; R3: then this process ends by SIGKILL, no one waiting for its code), and an uncaught error
-// (1), which is printed after the restore. An error is printed by its kind and where it happened in this package, not by
-// its message, which could quote a transcript (ltms's own rule); a refusal of this package's own (a file too large, a
-// name refused) is printed whole: it holds paths and sizes, never a transcript's text.
+// command's process gone (its IPC channel closes; where a shell has taken the terminal back and set its own modes, this
+// process then ends by SIGKILL, no one waiting for its code), and an uncaught error (1), which is printed after the
+// restore. An error is printed by its kind and where it happened in this package, not by its message, which could quote
+// a transcript (ltms's own rule); a refusal of this package's own (a file too large, a name refused) is printed whole:
+// it holds paths and sizes, never a transcript's text.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -98,10 +99,10 @@ export function main(argv, { stdin = process.stdin, stdout = process.stdout, std
   proc.on('unhandledRejection', (e) => finish(1, e));
   proc.on('exit', () => { try { screen?.restore(); } catch {} });
   // run by the command (src/guard.mjs), this process has an IPC channel to it, which closes when the command's process
-  // is gone, by SIGKILL too, which nothing there can answer (N5): the terminal is restored here, and this process ends.
+  // is gone, by SIGKILL too, which nothing there can answer: the terminal is restored here, and this process ends.
   // The channel is unref'd, so that it keeps nothing running.
   //
-  // R3: a shell with job control that waited for the command takes the terminal back as soon as the command is gone
+  // a shell with job control that waited for the command takes the terminal back as soon as the command is gone
   // (measured: bash, zsh and fish wrote their prompt 4 to 6 ms after its SIGKILL, this process 4 to 5 ms after), and
   // sets its own modes (bash and fish set theirs; zsh builds its line editor's on the modes it finds). This process's
   // group is then a background one, orphaned, so that the kernel refuses it the terminal's modes (EIO), but where SIGTTOU
@@ -124,7 +125,7 @@ export function main(argv, { stdin = process.stdin, stdout = process.stdout, std
 
   const draw = () => { if (screen && app) { const { cols, rows } = screen.size(); app.state.cols = cols; app.state.rows = rows; screen.draw(app.lines(), cols, rows); } };
   screen = openScreen({ input: stdin, output: stdout, colour: colourFrom(env), rtl, onKey: (str, k) => app?.key(str, k ?? {}), onResize: () => draw() });
-  // the screen's raw modes, by stty, to tell after the command's end whether a shell has set its own since (R3)
+  // the screen's raw modes, by stty, to tell after the command's end whether a shell has set its own since
   const rawModes = proc.channel ? modes() : null;
   const { cols, rows } = screen.size();
   app = new App({ source, cols, rows, onChange: draw, onExit: (code) => finish(code) });

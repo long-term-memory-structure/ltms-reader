@@ -7,8 +7,8 @@
 // styles) and the text of the lines, each segment passed through visible() once more on its way out, so that no
 // control character, whatever its source, reaches the terminal as one. Each row is erased before it is written: a
 // terminal that draws a cluster narrower than it is counted here (an emoji and VS16, one column by wcwidth) ends the
-// row early, and nothing of the frame before may stay after it (R.F6). Each row's segments are put in the order the
-// right-to-left mode writes them (text.mjs displayOrder, R1): laid out by the reader, or as stored for a terminal that
+// row early, and nothing of the frame before may stay after it. Each row's segments are put in the order the
+// right-to-left mode writes them (text.mjs displayOrder): laid out by the reader, or as stored for a terminal that
 // lays bidirectional text out itself. A row laid out by the reader that holds right-to-left text is written inside a
 // left-to-right override, LRO after its first grapheme cluster that takes a column and PDF at its end (after a first
 // cluster that takes none, the LRO was once at the row's first column), so that a terminal that lays text
@@ -30,7 +30,7 @@ import { clusterWidth, clusters, displayOrder, visible } from './text.mjs';
 
 /** The alternate screen, the cursor hidden, no wrapping at the last column (so a cluster a terminal draws wider than it
  *  is counted here cannot scroll the screen), and bracketed paste: the terminal marks a paste, so that its text is
- *  read as text, never as keys (R.F8). */
+ *  read as text, never as keys. */
 export const ENTER = '\x1b[?1049h\x1b[?25l\x1b[?7l\x1b[?2004h';
 /** Back: bracketed paste off, styles reset, wrapping on, the cursor shown, the main screen. */
 export const LEAVE = '\x1b[?2004l\x1b[0m\x1b[?7h\x1b[?25h\x1b[?1049l';
@@ -49,7 +49,7 @@ const safe = (s) => visible(s).replace(/\n/g, '\\n').replace(/\t/g, '\\t');
  *  character. */
 export const LRM = String.fromCharCode(0x200e);
 /** The left-to-right override (U+202D) and the pop that ends it (U+202C), written around a row laid out by the reader
- *  that holds right-to-left text (Y1): with the mark, the only bidirectional controls the reader writes in "reader"; in
+ *  that holds right-to-left text: with the mark, the only bidirectional controls the reader writes in "reader"; in
  *  "terminal" it writes none of these, and an RLM at the end of each line of a right-to-left paragraph (text.mjs
  *  displayOrder). A transcript's overrides are escapes. */
 export const LRO = '\u202d', PDF = '\u202c';
@@ -113,7 +113,8 @@ export function frameBytes(lines, { cols, rows, colour = true, rtl = 'reader' })
  * Take the terminal: raw mode, keypress events on `input`, the alternate screen. onKey(str, key) for each key;
  * onResize() when the window's size changes; `rtl` the right-to-left mode. Returns { draw(lines, cols, rows), restore(),
  * size() }; restore() may be called any number of times, and from any way out; restore({ modes: false }) writes the
- * leave sequence and leaves the terminal's modes as they are (another process has set them since: R3).
+ * leave sequence and leaves the terminal's modes as they are (another process has set them since: a shell that took
+ * the terminal back after the command's SIGKILL, src/main.mjs).
  */
 export function openScreen({ input, output, colour = true, rtl = 'reader', onKey, onResize }) {
   let open = true, dead = false;

@@ -72,7 +72,7 @@ export class RootSource {
   }
 
   /** A project's sessions, as `ltms index` lists them, newest first; `fresh`: read again, not answered from the list kept
-   *  (r, Y2). */
+   *  (the key r). */
   sessions(project, { fresh = false } = {}) { return this.engine.index(project, { fresh }); }
 
   /** One transcript of a project, read here. */

@@ -51,14 +51,14 @@ function memoryOfNode() {
  * the heap limit is 64 MB on Node 20.20.2 and 22.23.3, 208 MB on 24.22.3 and 112 MB on 26.13.1 (with
  * --max-semi-space-size=1 too, 19 MB). A transcript's text and what its parse makes of it live in the old space: by a
  * tenth of the heap limit, under an old space of 16 MB, Node 24 read a transcript of 8 to 20 MB and its parse ran the old
- * space out (R.F14 on Box B's Node 24.18.0), and Node 26 one of 10 or 11 MB (measured on 2026-11-17). The flags, as
- * Node and V8 take them (measured on Node 22.23.3 and 24.22.3): --max-old-space-size=N (or --max_old_space_size), in
- * NODE_OPTIONS or on node's command line, the command line's over NODE_OPTIONS', the last given, 0 setting none; and
- * --max-old-space-size-percentage=P (Node 22 and later), the old space at P per cent of the memory Node reads (in MB,
- * rounded down), over --max-old-space-size wherever each is given. Where no flag sets the old space, V8 sizes the old
- * space and the young generation together, from the memory it finds, and the heap limit is the measure. Not read: a
- * limit set by --max-heap-size (the heap limit is then about it) or by an embedder. `heap`, `execArgv`, `nodeOptions` and
- * `memory` are this process's when not given.
+ * space out (found by a test on a second machine's Node 24.18.0), and Node 26 one of 10 or 11 MB (measured on
+ * 2026-11-17). The flags, as Node and V8 take them (measured on Node 22.23.3 and 24.22.3): --max-old-space-size=N (or
+ * --max_old_space_size), in NODE_OPTIONS or on node's command line, the command line's over NODE_OPTIONS', the last
+ * given, 0 setting none; and --max-old-space-size-percentage=P (Node 22 and later), the old space at P per cent of the
+ * memory Node reads (in MB, rounded down), over --max-old-space-size wherever each is given. Where no flag sets the old
+ * space, V8 sizes the old space and the young generation together, from the memory it finds, and the heap limit is the
+ * measure. Not read: a limit set by --max-heap-size (the heap limit is then about it) or by an embedder. `heap`,
+ * `execArgv`, `nodeOptions` and `memory` are this process's when not given.
  */
 export function memoryLimit({ heap = getHeapStatistics().heap_size_limit, execArgv = process.execArgv, nodeOptions = process.env.NODE_OPTIONS, memory = memoryOfNode() } = {}) {
   let size = 0, percent = 0;
@@ -93,7 +93,7 @@ export function tooLarge(size, heapLimit = memoryLimit(), again = 'npx ltms-read
 
 /** What a transcript's parse takes, at most, for each byte of the file (ltms's figure: 5 to 8 times a file's size). */
 export const PARSE_PER_BYTE = 8;
-/** What a record's view takes, at most, for each byte of the record's line in the file. Measured (R.F1's probe, one
+/** What a record's view takes, at most, for each byte of the record's line in the file. Measured (a probe, one
  *  record of each kind): its strings (the record as JSON, and the parts it re-writes as JSON) and the marks of its lines
  *  took up to 5.5 bytes a byte, for an array of numbers (re-written with indents, some 6 characters a byte); a JSON
  *  that holds one character outside Latin-1 takes two bytes a character, so up to 12; this is that with a margin. */
@@ -108,7 +108,7 @@ export const RECORD_VIEW_PER_BYTE = 16;
  *  Hebrew strings, 212 MB of JSON, opened from an old space of 306 MB there, from 222 to 224 on the others). */
 export const BUILT_PER_BYTE = 1.5;
 /** What a record's view needs beside what writing its JSON takes and the transcript's parse, in the old space: the
- *  reader's own, measured as the least old space at which it opened the smallest record (R.F1's shape, a
+ *  reader's own, measured as the least old space at which it opened the smallest record (a call's result of text, a
  *  line of 11 KB) and laid out its JSON: 7 MB on Node 20.20.2 and 22.23.3, 8 on 26.13.1, 9 on 24.22.3. With these, the
  *  rule refuses at every old space at which a measured record's view ran out (130 records over the four lines: text of
  *  11 KB to 16 MB, lists nested deep, a list of a million numbers, objects of 100,000 and 200,000 keys), and shows the
@@ -122,9 +122,9 @@ export const BUILT_MARGIN = 12 * MB;
  * Why the record written on a line of `bytes` bytes, in a transcript of `fileSize` bytes, is not shown here (with the
  * NODE_OPTIONS that would let it be, before `again`, the command that was run), or null when it is shown: its view, at
  * RECORD_VIEW_PER_BYTE times its size, must fit beside the transcript's parse, at PARSE_PER_BYTE times the file's size,
- * in nine tenths of the memory limit (R.F1: a record a transcript's size allowed ran Node's heap out, and the abort left
+ * in nine tenths of the memory limit (once a record a transcript's size allowed ran Node's heap out, and the abort left
  * the terminal raw); and so must what writing the JSON the view writes of it takes, BUILT_PER_BYTE times its `built`
- * bytes (view.mjs recordViewBytes), and BUILT_MARGIN (N3: a record nested deep, its line small, wrote JSON hundreds of
+ * bytes (view.mjs recordViewBytes), and BUILT_MARGIN (once a record nested deep, its line small, wrote JSON hundreds of
  * times its size, and ran the heap out).
  */
 export function recordTooLarge(bytes, fileSize, heapLimit = memoryLimit(), again = 'npx ltms-reader', built = 0) {

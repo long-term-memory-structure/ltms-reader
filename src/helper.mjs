@@ -39,7 +39,7 @@ function openChecked(file, dir) {
     const st = fstatSync(fd);
     if (!st.isFile()) throw new Refusal('not-file', `${file} is not a regular file`);
     if (typeof dir === 'string' && realpathSync(dirname(file)) !== dir) throw new Refusal('not-file', `${file} is no longer in the folder that was checked (a folder on its path was replaced)`);
-    // A9: a folder on the path flipped to a link and back around the open would pass both checks above; the descriptor
+    // a folder on the path flipped to a link and back around the open would pass both checks above; the descriptor
     // must be the very file the name stands for now
     let now; try { now = lstatSync(file); } catch { now = null; }
     if (!now || now.dev !== st.dev || now.ino !== st.ino) throw new Refusal('not-file', `${file} is not the file that was opened (a folder on its path was replaced while it was opened)`);

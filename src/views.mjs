@@ -3,7 +3,7 @@
 // (src/text.mjs), one line, cut to its columns (the last line one column short, so nothing is ever written to the
 // screen's last cell); the style one of null, 'head', 'dim', 'sel', 'bad', 'addr'. src/screen.mjs writes them, each
 // segment a paragraph for the right-to-left layout (text.mjs displayOrder: its direction its own, or `dir`), so that a
-// transcript's text is a segment of its own, apart from the reader's words before it (a cell given as parts: R1); or,
+// transcript's text is a segment of its own, apart from the reader's words before it (a cell given as parts); or,
 // where a paragraph is wrapped into lines (a record's text line, a message, an error, the reader's own words), a line of
 // one: `par` its paragraph, `at` where the line begins in it, `dir` its direction, so that each line is laid out from
 // the paragraph's levels. plain() gives their text, in logical order.
@@ -21,7 +21,7 @@ export const plain = (lines) => lines.map((l) => l.map((s) => s.text).join(''));
 /** A label on one line: every control character, the new line and the tab included, visible. */
 export const label = (s) => visible(s ?? '').replace(/\n/g, '\\n').replace(/\t/g, '\\t');
 /** The first line of a text that holds anything but blanks, made visible, its tabs as spaces; with … at its end when
- *  the view layer's clip cut the text inside that line (`more` units left out: R.F4), so that the row shows it goes on. */
+ *  the view layer's clip cut the text inside that line (`more` units left out), so that the row shows it goes on. */
 export function preview(s, more = 0) {
   const pieces = visible(typeof s === 'string' ? s : '').split('\n');
   const i = pieces.findIndex((l) => l.trim() !== '');
@@ -38,12 +38,12 @@ export function cell(text, w, align = 'left') {
   return align === 'right' ? gap + t : t + gap;
 }
 const seg = (text, style = null, dir = undefined) => (dir === undefined ? { text, style } : { text, style, dir });
-/** A line of a paragraph: its text, the slice of `par` at `at`; `dir`, the paragraph's direction (W1). */
+/** A line of a paragraph: its text, the slice of `par` at `at`; `dir`, the paragraph's direction. */
 const lineSeg = (text, style, dir, par, at) => ({ text, style, dir, par, at });
 /** One line of plain text in `cols` columns, in one style; given as parts (each a paragraph of its own), a segment each. */
 const line = (text, cols, style = null) => (Array.isArray(text) ? fitParts(text, cols).map((t) => seg(t, style)) : [seg(fit(text, cols), style)]);
 /** A paragraph (one line of text: no new line in it) wrapped at spaces into lines of at most `cols` columns (wordSpans),
- *  each a segment of the paragraph's own, laid out from its levels (W1). */
+ *  each a segment of the paragraph's own, laid out from its levels. */
 const paragraph = (text, cols, style = null) => { const dir = directionOf(text); return wordSpans(text, cols).map(([a, b]) => lineSeg(text.slice(a, b), style, dir, text, a)); };
 
 const formats = new Map();
@@ -59,7 +59,7 @@ export function when(iso, timeZone) {
 }
 
 // ---- the frame --------------------------------------------------------------------------------------------------------
-/** Each view's keys on its last line, the first to keep first; "? keys" and "q quits" are always kept (R.F10). */
+/** Each view's keys on its last line, the first to keep first; "? keys" and "q quits" are always kept. */
 const HINTS = {
   projects: ['Enter opens', '/ search', ': address', '? keys', 'q quits'],
   sessions: ['Enter opens', 'Esc back', '/ search', ': address', '? keys', 'q quits'],
@@ -70,7 +70,7 @@ const HINTS = {
 };
 
 /** The keys of a hint that fit in `cols` columns: its last two always (cut only when they alone do not fit), and before
- *  them as many of the others as fit, from the first (R.F10: at 80 columns, after a long address, the hint was cut and
+ *  them as many of the others as fit, from the first (once, at 80 columns, after a long address, the hint was cut and
  *  "q quits" with it). A hint that is a string is fit as it is. */
 export function hintIn(hint, cols) {
   if (typeof hint === 'string') return fit(hint, cols);
@@ -108,7 +108,7 @@ export const bodyHeight = (rows, headings, head = 1) => Math.max(1, rows - 3 - h
 
 /** `head`: the lines under the title, when they are more than the one line `sub`. The frame's lines: the title, `head`,
  *  the column headings, the body (at least one row of it), the detail line, the status line. On a screen too low for
- *  them all (W3: 80 x 5, a list with column headings; 6 rows and fewer, a kept Sessions list), the detail line gives way
+ *  them all (80 x 5, a list with column headings; 6 rows and fewer, a kept Sessions list), the detail line gives way
  *  first, then the column headings, then the head's lines from its last, so that the status line, with "? keys" and
  *  "q quits", is the last line drawn at every height the reader draws (MIN_ROWS and more; under it, render() draws
  *  `small`). */
@@ -129,7 +129,7 @@ function frame(state, cols, rows, { title, sub = '', head = null, headings = nul
   if (state.note && !state.input) {
     // a message: on the last line, and on up to two lines above it when it is longer
     const style = state.note.bad ? 'bad' : null, lines = paragraph(label(state.note.text), cols - 1, style).map((l) => [l]);
-    // a third line that would not hold the rest is the rest cut, a line laid out by itself (R1 (c))
+    // a third line that would not hold the rest is the rest cut (in logical order), a line laid out by itself
     const shown = lines.length > 3 ? [...lines.slice(0, 2), line(lines.slice(2).map(([l]) => l.text).join(' '), cols - 1, style)] : lines;
     shown.forEach((l, i) => { out[out.length - shown.length + i] = l; });
   }
@@ -214,14 +214,14 @@ export function projects(state, cols, rows) {
 }
 
 // ---- Sessions ---------------------------------------------------------------------------------------------------------
-/** From this width on, a Sessions view's counts and its notice are shown whole (N2). */
+/** From this width on, a Sessions view's counts and its notice are shown whole. */
 export const WHOLE_FROM = 80;
 
 /**
  * The lines between a Sessions view's title and its column headings: the counts and the coverage of `ltms index`'s
  * reading, then, for a list kept from an earlier reading (src/engine.mjs: one that took AUTO_MS or more is not read
- * again by itself when a file changes), when it was read and how many files changed since (R.F2). At WHOLE_FROM columns
- * and wider each is whole, on as many lines as it takes (N2: the notice, put first on the counts' line, hid them at 80
+ * again by itself when a file changes), when it was read and how many files changed since. At WHOLE_FROM columns
+ * and wider each is whole, on as many lines as it takes (the notice, once put first on the counts' line, hid them at 80
  * and 100 columns and was cut itself); narrower, or on a screen too low to keep a row of the list (under 8 rows at 80
  * columns), each takes one line, cut with …. The App reads its length for its pages (headOf).
  */
@@ -246,7 +246,7 @@ export function sessions(state, cols, rows) {
   const head = sessionsHead(state, v, cols, rows);
   const pw = widest(v.rows, 'p', (r) => width(label(r.p)), 8, 26);
   const wide = cols >= 120;
-  // each count as wide as its widest, its heading's width at least (R.F9: 12,000 turns read "12,0…" in 5 columns)
+  // each count as wide as its widest, its heading's width at least (once 12,000 turns read "12,0…" in 5 columns)
   const agents = (r) => (r.agents === null || r.agents === undefined ? '?' : num(r.agents));
   const tw = countWidth(v.rows, 'turns', (r) => num(r.turns), 'turns'), cw = countWidth(v.rows, 'calls', (r) => num(r.calls), 'calls');
   const fw = countWidth(v.rows, 'failures', (r) => num(r.failures), 'failed'), kw = countWidth(v.rows, 'compactions', (r) => num(r.compactions), 'compact');
@@ -297,7 +297,7 @@ export function session(state, cols, rows) {
 
 // ---- A turn -----------------------------------------------------------------------------------------------------------
 /** What a turn's row says after its address and kind, as parts: the reader's words, then the transcript's text, each a
- *  paragraph of its own (R1). */
+ *  paragraph of its own. */
 export function itemParts(r, ek) {
   const text = (t, more) => [preview(t, more)];
   switch (r.kind) {
@@ -335,7 +335,7 @@ export function turn(state, cols, rows) {
 const STEP = 256;
 
 /**
- * A record's lines at one width, laid out a page at a time (R.F1: a record's lines, made whole and kept at every width
+ * A record's lines at one width, laid out a page at a time (once a record's lines, made whole and kept at every width
  * a window passed through, ran Node's heap out). The record is a list of pieces: a line of its own (a blank line
  * between parts, a "more characters" line, the empty record's note), or a text laid out by its new lines, each line's
  * tabs as spaces, then by columns between clusters, a space at a break hanging at the end of the line before
@@ -386,7 +386,7 @@ export class RecordLines {
   }
 
   /** Lines a to b (all, when not given), as the views' lines: [{ text, style, dir, par, at }] each, [] for a blank line; a
-   *  line of a text is a line of its text line (`par`, from `at`: the paragraph it is laid out from, W1), with its text
+   *  line of a text is a line of its text line (`par`, from `at`: the paragraph it is laid out from), with its text
    *  line's direction (directionOf), found once. */
   slice(a = 0, b = this.length) {
     a = Math.max(0, a); b = Math.min(b, this.length);
@@ -418,7 +418,7 @@ function recordPieces(rec, json, cols) {
 
 const pages = new WeakMap();
 /** The record's lines at `cols` columns (a RecordLines: its length, and slice(a, b)), its text's or its JSON's. Kept for
- *  the width drawn last only: the lines at every width a window was resized through, kept, ran Node's heap out (R.F1). */
+ *  the width drawn last only: the lines at every width a window was resized through, kept, once ran Node's heap out. */
 export function recordLines(rec, json, cols) {
   let kept = pages.get(rec);
   if (!kept) { kept = { t: null, j: null }; pages.set(rec, kept); }
@@ -434,7 +434,7 @@ export function record(state, cols, rows) {
   const h = bodyHeight(rows, false);
   const t = Math.max(0, Math.min(v.top ?? 0, lines.length - h));
   const kind = [rec.type, rec.subtype].filter(Boolean).map(label).join('/') || '(no type)';
-  // the place first, then whether it is the JSON: at 80 columns the end of the line can be cut, these never (R.F10)
+  // the place first, then whether it is the JSON: at 80 columns the end of the line can be cut, these never
   const sub = `lines ${num(Math.min(lines.length, t + 1))} to ${num(Math.min(lines.length, t + h))} of ${num(lines.length)}  ${v.json ? 'as JSON' : plural(rec.reading.length, 'part', 'parts')}  ${kind}${rec.channel ? `  ${label(rec.channel)}` : ''}${rec.time ? `  ${when(rec.time, state.timeZone)}` : ''}  ${plural(rec.bytes, 'byte', 'bytes')} at offset ${num(rec.offset)}`;
   return frame(state, cols, rows, { title, sub, body: lines.slice(t, t + h), detail: `${label(rec.a)}  line ${rec.line} of ${label(v.file)}${rec.uuid ? `  uuid ${label(rec.uuid)}` : ''}`, address: rec.a });
 }
@@ -496,9 +496,9 @@ export function help(state, cols, rows) {
 }
 
 /** A screen too small to use: the size the reader needs, wrapped over the lines there are, each line one column short of
- *  the screen (W3: one line cut to the screen's width lost the size under 26 columns), at its spaces but those inside a
- *  size ("20 x 5", and the screen's own), which stays on one line where it fits; on a screen too small for all of it,
- *  its first lines. Each line is a line of the message (W1: par, at). */
+ *  the screen (one line cut to the screen's width once lost the size under 26 columns), at its spaces but those inside
+ *  a size ("20 x 5", and the screen's own), which stays on one line where it fits; on a screen too small for all of it,
+ *  its first lines. Each line is a line of the message (par, at). */
 export function small(state, cols, rows) {
   const w = cols - 1, text = `ltms-reader needs ${MIN_COLS} x ${MIN_ROWS} at least; this is ${cols} x ${rows}`;
   // where its lines begin and end: the spaces of a size taken as no-break ones (the same length, so the same places)

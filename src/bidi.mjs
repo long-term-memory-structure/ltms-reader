@@ -1,5 +1,5 @@
 // src/bidi.mjs — the Unicode Bidirectional Algorithm (UAX #9), version 17.0.0, as the reader lays out a line of text for
-// a terminal that draws text in the order it is written (R1: as measured, Alacritty does, and so does the xterm.js of VS
+// a terminal that draws text in the order it is written (as measured, Alacritty does, and so does the xterm.js of VS
 // Code 1.146.0's terminal, 6.1.0-beta.304, run in a headless browser, with its WebGL renderer), and for every terminal:
 // one that lays bidirectional text out itself, as Konsole does, gets the line inside a left-to-right override
 // (src/screen.mjs). Pure functions over code points; the data is src/bidi-table.mjs, generated
@@ -11,7 +11,7 @@
 // I2, over one isolating run sequence: the paragraph's levels, resolved once for the whole paragraph; then, for each line
 // the paragraph is wrapped into, L1 and L2 (section 3.4: a line's levels are the paragraph's, never resolved again for
 // the line alone); L4's mirrored glyphs are given by mirrorOf. The explicit formatting characters never act: the reader
-// shows them as visible escapes (R.F5), so that none reaches this layout raw; if one does, an embedding, override or pop
+// shows them as visible escapes, so that none reaches this layout raw; if one does, an embedding, override or pop
 // is removed as X9 removes it, and an isolate's initiator or PDI is a neutral. Checked against Unicode's
 // BidiCharacterTest.txt (every case without an explicit formatting character) and against GNU FriBidi, its CLI for
 // single lines and its library for wrapped paragraphs (test/bidi.test.mjs).
@@ -69,7 +69,8 @@ export const mirrorOf = (cp) => MIRROR.get(cp) ?? cp;
 
 const isStrong = (c) => c === L || c === R || c === AL;
 /** The classes X9 removes, and the neutral and isolate types N1 and N2 resolve (NI), as tables by class: a paragraph's
- *  levels are resolved over all its characters at once (R's record is a paragraph of 4,000,000), each looked up. */
+ *  levels are resolved over all its characters at once (a record of one paragraph of 4,000,000 characters was
+ *  measured), each looked up. */
 const REMOVED = new Uint8Array(24), NI = new Uint8Array(24);
 for (const c of [BN, LRE, LRO, RLE, RLO, PDF]) REMOVED[c] = 1;
 

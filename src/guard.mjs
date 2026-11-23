@@ -3,7 +3,7 @@
 // uncaught error) restores the terminal in that process (src/main.mjs). A way out it cannot know of ends it without the
 // restore: V8's heap running out aborts the process (SIGABRT), and so does any other fatal error; SIGKILL ends it. Then
 // this process writes the leave sequence, and Node puts the terminal's mode back as this process exits, to what it was
-// when this process started (measured, R.F1: in a pseudo-terminal, a child that took raw mode and the alternate screen,
+// when this process started (measured: in a pseudo-terminal, a child that took raw mode and the alternate screen,
 // then ran out of heap, left stty -g changed when it ran alone, and as it was before when it ran under a parent that
 // wrote the leave sequence and exited; Node's own exit restores the terminal modes of its stdin, stdout and stderr).
 //

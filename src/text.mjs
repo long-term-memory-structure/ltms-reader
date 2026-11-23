@@ -94,9 +94,9 @@ const SEG = typeof Intl?.Segmenter === 'function' ? new Intl.Segmenter(undefined
 const PRINTABLE_ASCII = /^[\x20-\x7e]*$/;
 const ASCII_AND_TABS = /^[\t\x20-\x7e]*$/;
 
-/** The units of the slices a long text is segmented in (R4: on Node 20, each step of Intl.Segmenter's iteration costs
+/** The units of the slices a long text is segmented in (on Node 20, each step of Intl.Segmenter's iteration costs
  *  in proportion to the length of the string it walks, so that walking one string is quadratic: 3.4 us a cluster at
- *  10,000 units, 115 at 80,000; R.F1's line of 4,000,000 Hebrew characters was not laid out in ten minutes). */
+ *  10,000 units, 115 at 80,000; a record's line of 4,000,000 Hebrew characters was not laid out in ten minutes). */
 export const SLICE = 256;
 
 /**
@@ -193,8 +193,8 @@ const MARK_NOT_CM = new Set([0x35c, 0x35d, 0x35e, 0x35f, 0x360, 0x361, 0x362, 0x
  *  U+1BCA3, U+1D173 to U+1D17A, the tags. visible() shows most of them as escapes; ALM, ZWNJ, LRM, RLM and 22 others
  *  reach the wrapper as they are. */
 const CM_NOT_MARK = [[0x0, 0x8], [0xe, 0x1f], [0x7f, 0x84], [0x86, 0x9f], [0x61c, 0x61c], [0x200c, 0x200c], [0x200e, 0x200f], [0x202a, 0x202e], [0x2066, 0x206f], [0x3035, 0x3035], [0xfff9, 0xfffb], [0x1bca0, 0x1bca3], [0x1d173, 0x1d17a], [0xe0001, 0xe0001], [0xe0020, 0xe007f]];
-/** Whether UAX #14's LB9 folds a code point into the character before it, which it then takes the class of (R8e, round
- *  8): ZWJ, and class CM (class SA's marks too, which LB1 makes CM): the marks but MARK_NOT_CM, and CM_NOT_MARK. */
+/** Whether UAX #14's LB9 folds a code point into the character before it, which it then takes the class of: ZWJ, and
+ *  class CM (class SA's marks too, which LB1 makes CM): the marks but MARK_NOT_CM, and CM_NOT_MARK. */
 export const isLineBreakCombining = (cp) => cp === 0x200d || (MARK.test(String.fromCodePoint(cp)) ? !MARK_NOT_CM.has(cp) : CM_NOT_MARK.some(([a, b]) => cp >= a && cp <= b));
 /** The code point that ends at offset j of s (a surrogate pair read whole), and the offset it begins at. */
 function codePointBefore(s, j) {
@@ -308,8 +308,8 @@ export function* lineSpans(s, cols, from = 0) {
 /** One line (no new line in it) cut into lines of at most `cols` columns, between clusters; a cluster wider than the
  *  columns goes on a line of its own; whitespace that does not fit at a line's end hangs there, in no line (lineSpans).
  *  The lines are slices of s, in order, and only that whitespace is between them. Each line is a slice of s (a line
- *  built by adding cluster after cluster cost a string object per cluster: 28 MB for a million characters of Hebrew,
- *  R.F1). */
+ *  built by adding cluster after cluster cost a string object per cluster: 28 MB for a million characters of
+ *  Hebrew). */
 export function wrap(s, cols) {
   const out = [];
   for (const [a, b] of lineSpans(s, cols)) out.push(s.slice(a, b));
@@ -322,7 +322,7 @@ export function wrap(s, cols) {
  *  has room for it), and so is the whitespace (HANGS) after it, at the start of the word that begins
  *  the next line, and whitespace that hangs inside a word cut by columns, which ends its line: no line but the first
  *  begins with whitespace. Each line is s.slice(start, end), so that its place in its paragraph is known
- *  (W1: a line is laid out from its paragraph's levels). */
+ *  (a line is laid out from its paragraph's levels). */
 export function wordSpans(s, cols) {
   const out = [];
   // the line being made, where it begins in s, where the next word begins, and whether the line can take it (not when
@@ -407,7 +407,7 @@ export function rtlModeOf(env) {
 const NO_RTL = /^[\u0000-֏]*$/;
 const RLM = '‏';
 
-// A path or a URL (R1, UAX #9 HL4): a URL (a scheme and ://); a path from the root, the home folder or here (/, ~/, ./,
+// A path or a URL (UAX #9 HL4): a URL (a scheme and ://); a path from the root, the home folder or here (/, ~/, ./,
 // ../) or a drive (C:\ or C:/); or a relative path whose first part is ASCII (src/, docs/: a first part that is not, as
 // in the Hebrew ו/או, "and/or", is not taken for one). It begins at the text's start or after a space, an opening
 // bracket or quote, = or a hyphen, and ends at the next space; the punctuation that ends a sentence, and a closing
@@ -557,8 +557,8 @@ function lineOf(P, a, b) {
 }
 
 // The paragraphs laid out last: the one before (the lines of a paragraph are laid out one after another), and the last
-// KEEP of at least LONG units (a long paragraph is read a page at a time, page after page: R.F1's record is one line of
-// 4,000,000 characters). What is kept is bounded: KEEP + 1 paragraphs, their levels a byte a code unit.
+// KEEP of at least LONG units (a long paragraph is read a page at a time, page after page: a record measured is one
+// line of 4,000,000 characters). What is kept is bounded: KEEP + 1 paragraphs, their levels a byte a code unit.
 const LONG = 4096, KEEP = 2, KEPT = [];
 let LAST = null;
 const same = (e, text, level, units) => e.level === level && e.units === units && e.P.text === text;
@@ -581,7 +581,7 @@ function paragraphOf(text, level, units) {
 }
 
 /** Line [a, b) of the paragraph `text` (its level `level`, 0 or 1; null: by P2 and P3), in visual order, laid out from
- *  the paragraph's levels (W1): what the screen writes for a line of a wrapped paragraph, in "reader" mode. a and b
+ *  the paragraph's levels: what the screen writes for a line of a wrapped paragraph, in "reader" mode. a and b
  *  begin clusters. With `units`, each path or URL is one isolate (HL4). */
 export function paragraphLine(text, level, a, b, { units = true } = {}) {
   a = Math.max(0, a); b = Math.min(b, text.length);
@@ -661,11 +661,11 @@ function blankEdges(text) {
 /**
  * One screen row's segments ([{ text, style, dir, par, at }], already cut to the row's width) as they are written, in
  * `mode`. A segment is a paragraph of its own, or a line of one: `par` names the paragraph (its text, of which the
- * segment's text is the slice at `at`: a line of a record, of a message, of the reader's own words wrapped into lines,
- * W1). Its direction is `dir` when given (0 or 1: a line's, its paragraph's), else its own (P2, P3).
+ * segment's text is the slice at `at`: a line of a record, of a message, of the reader's own words wrapped into lines).
+ * Its direction is `dir` when given (0 or 1: a line's, its paragraph's), else its own (P2, P3).
  * "reader": a line of a paragraph laid out whole from the paragraph's levels (paragraphLine), its whitespace at either
  * end with the rest, as UAX #9's L1 and L2 lay out a line (left where they were, they made the line's text differ
- * from UAX #9's); a paragraph of its own (a cell, a line cut to its columns: R1 (c)) laid out by
+ * from UAX #9's); a paragraph of its own (a cell, a line cut to its columns in logical order) laid out by
  * visualLine but its spaces at either end, in whole clusters (blankEdges), which stay where they are: a cell's are the
  * cell's padding. Either way the columns stay, and the text is aligned left. "terminal": as stored, with an RLM after a
  * right-to-left paragraph's text (before the spaces at its end), so that a terminal that lays the line out with a
