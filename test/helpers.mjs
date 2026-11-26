@@ -76,17 +76,19 @@ export function keyboard(app) {
 
 export const plainOf = (lines) => lines.map((l) => l.map((s) => s.text).join(''));
 
-/** Streams standing for a terminal, and a process standing for this one, for src/main.mjs's main(): everything written,
- *  in the order written. */
+/** Streams standing for a terminal, and a process standing for this one, for src/main.mjs's main(): in `log`, in the
+ *  order it happened, everything written (['out', text], ['err', text]), each raw mode set (['raw', on]), and each
+ *  exit() and kill() of the process (['exit', code], ['kill', signal]), which here return, so that what comes after one
+ *  is in the log too. The raw modes set are also in stdin.raw, the exits in proc.exits and the kills in proc.kills. */
 export function terminal({ cols = 80, rows = 24 } = {}) {
   const log = [];
   const stdin = new PassThrough();
   stdin.isTTY = true;
   stdin.raw = [];
-  stdin.setRawMode = (on) => { stdin.raw.push(on); return stdin; };
+  stdin.setRawMode = (on) => { stdin.raw.push(on); log.push(['raw', on]); return stdin; };
   const sink = (name) => Object.assign(new Writable({ write(chunk, enc, cb) { log.push([name, String(chunk)]); cb(); } }), { isTTY: true, columns: cols, rows });
   const stdout = sink('out'), stderr = sink('err');
-  const proc = Object.assign(new EventEmitter(), { pid: 4242, exits: [], exit(code) { this.exits.push(code); }, kills: [], kill(pid, signal) { this.kills.push([pid, signal]); } });
+  const proc = Object.assign(new EventEmitter(), { pid: 4242, exits: [], exit(code) { this.exits.push(code); log.push(['exit', code]); }, kills: [], kill(pid, signal) { this.kills.push([pid, signal]); log.push(['kill', signal]); } });
   return { stdin, stdout, stderr, proc, log, out: () => log.filter(([n]) => n === 'out').map(([, s]) => s).join(''), err: () => log.filter(([n]) => n === 'err').map(([, s]) => s).join('') };
 }
 
