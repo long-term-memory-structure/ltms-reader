@@ -236,6 +236,43 @@ for (const [what, now, end] of [
   });
 }
 
+// The screen's raw modes could not be read when it opened (`stty -g` failed, or took longer than its 2 s): with the
+// terminal read to be another process group's, there is nothing to compare its modes with, and Node's own exit puts
+// back the modes this process started with, whatever they are now; not SIGKILL.
+test("the command's process gone, the terminal taken back by a shell; the screen's raw modes not read when it opened: Node's own exit puts back the modes it started with, whatever the modes are now; not SIGKILL", async () => {
+  const t = terminal();
+  t.proc.channel = { unref() {} };
+  let reads = 0;
+  const h = main([FILE], { stdin: t.stdin, stdout: t.stdout, stderr: t.stderr, env: {}, proc: t.proc, owner: () => ({ ours: false, group: 7 }), modes: () => (reads++ === 0 ? null : 'the shell\'s') });
+  await settle(h);
+  t.proc.emit('disconnect');
+  await settle(h);
+  assert.deepEqual({ kills: t.proc.kills, exits: t.proc.exits }, { kills: [], exits: [129] }, 'Node\'s own exit, 129: not SIGKILL');
+  assert.deepEqual(t.stdin.raw, [true], 'the modes not set here: the kernel refuses them to a background group');
+  assert.ok(t.out().endsWith(LEAVE), 'the leave sequence written last');
+  assert.equal(t.err(), '', 'nothing on stderr');
+  assert.equal(reads, 1, 'the modes read when the screen opened, and not after: there is nothing to compare them with');
+});
+
+// Who has the terminal could not be read (terminalOwner() null: another system, no terminal): the terminal is not taken
+// for another process group's, so the screen puts the modes back itself, as where the terminal is still this group's,
+// and this process ends by SIGKILL, though the modes are still the screen's raw ones, with which a terminal read to be
+// another group's would end it by Node's own exit.
+test("the command's process gone, who has the terminal not read: the terminal restored, raw mode off, then SIGKILL to itself; not Node's exit, though the modes are still the screen's raw ones", async () => {
+  const t = terminal();
+  t.proc.channel = { unref() {} };
+  let reads = 0;
+  const h = main([FILE], { stdin: t.stdin, stdout: t.stdout, stderr: t.stderr, env: {}, proc: t.proc, owner: () => null, modes: () => { reads++; return 'raw'; } });
+  await settle(h);
+  t.proc.emit('disconnect');
+  await settle(h);
+  assert.deepEqual({ kills: t.proc.kills, exits: t.proc.exits }, { kills: [[4242, 'SIGKILL']], exits: [] }, 'SIGKILL: not Node\'s exit');
+  assert.deepEqual(t.stdin.raw, [true, false], 'raw mode off: the modes put back by the screen itself');
+  assert.ok(t.out().endsWith(LEAVE), 'the terminal restored last');
+  assert.equal(t.err(), '', 'nothing on stderr');
+  assert.equal(reads, 1, 'the modes read when the screen opened, and not after');
+});
+
 test("N5: without a channel (the screen run by itself), nothing is watched", async () => {
   const t = terminal();
   const h = main([FILE], { stdin: t.stdin, stdout: t.stdout, stderr: t.stderr, env: {}, proc: t.proc });
