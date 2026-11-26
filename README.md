@@ -228,8 +228,11 @@ out and asks before it pastes a control character, Ctrl-C among them, and the xt
   are killed at once (a whole cgroup, as systemd-oomd does), nothing is left to restore it (reasoned, not run).
 - Under an interactive shell with job control, that shell takes the terminal back as soon as the command's process is
   killed, racing the screen's process. The screen's process then writes the leave sequence and leaves the terminal's
-  modes to the shell (it puts back the modes it started with only where they are still the screen's raw ones, as
-  under a shell that sets none).
+  modes to the shell (it puts back the modes it started with only where they are still the screen's raw ones, as under a
+  shell that sets none, or where it could not read the raw ones when the screen opened, `stty -g` failing or taking more
+  than 2 s: then over a shell's own modes too). It reads which process group has the terminal in `/proc/self/stat` (on
+  Linux); where it cannot, it restores the terminal, its modes too, as where the terminal is still its own. Those two
+  cases are read in the code and run by its tests, not in a terminal.
   Measured on 2026-11-16, beside the shells a stand-in for a job-control shell that sets no modes: a pseudo-terminal
   of 80 x 24, the shell at its prompt, the reader started from it,
   SIGKILL to the command's process once its frame is up; 10 runs for each of bash 5.3.20, zsh 5.9.2 (`-f`, and `-f`
@@ -304,15 +307,15 @@ runs for 0.1.1's release, and in 3 of 5 and 6 of 20 in an independent re-check's
 0.1.1's code, in 2 of 5 and 5 of 20 in more runs for 0.1.1's release (Node's heap ran out in its
 test of a record nested 990 deep, a test that gives the record rule more memory than its process
 has, after the file's test of a paragraph of 200,000 paths: 0.1.1's Tests line in the CHANGELOG).
-Run again at this release's code on 2026-11-23, on Node 24.18.0 on the second machine: 444 tests, 444 passed. The tests
-run the session, turn and record views (as text and as JSON) at 80 x 24 and 200 x 60 over ltms's own synthetic
-transcripts (`test/fixtures/ltms`) and the reader's (`test/fixtures/hebrew-english.jsonl`, `escapes.jsonl` and
-`channels.jsonl`, written by `node test/fixtures/make-fixtures.mjs`), Projects and Sessions at both sizes and Search at
-80 x 24, compare what each row says with ltms's own commands, read every byte the reader writes for a transcript full of
-escape sequences, and run it end to end in a pseudo-terminal (`script`, on Linux). `LTMS_READER_FIXTURES=<folder>` adds
-every `.jsonl` under a folder to the views' test (the core's own `test/fixtures`, say). The width table's regeneration
-is checked when `LTMS_READER_EAW` names the pinned `EastAsianWidth.txt`; the bidirectional table's regeneration, and
-Unicode's conformance test of the algorithm (`test/bidi.test.mjs`, which reports how many cases passed and failed), when
+At this release's code, with its two new tests: 446 tests (runs pending). The tests run the session, turn and record
+views (as text and as JSON) at 80 x 24 and 200 x 60 over ltms's own synthetic transcripts (`test/fixtures/ltms`) and the
+reader's (`test/fixtures/hebrew-english.jsonl`, `escapes.jsonl` and `channels.jsonl`, written by
+`node test/fixtures/make-fixtures.mjs`), Projects and Sessions at both sizes and Search at 80 x 24, compare what each
+row says with ltms's own commands, read every byte the reader writes for a transcript full of escape sequences, and run
+it end to end in a pseudo-terminal (`script`, on Linux). `LTMS_READER_FIXTURES=<folder>` adds every `.jsonl` under a
+folder to the views' test (the core's own `test/fixtures`, say). The width table's regeneration is checked when
+`LTMS_READER_EAW` names the pinned `EastAsianWidth.txt`; the bidirectional table's regeneration, and Unicode's
+conformance test of the algorithm (`test/bidi.test.mjs`, which reports how many cases passed and failed), when
 `LTMS_READER_UCD` names a folder holding the pinned files (`scripts/bidi-table.mjs` names each with its sha256); GNU
 FriBidi's layout of the right-to-left page and fixtures is compared with the reader's where `fribidi` is on the PATH (or
 `LTMS_READER_FRIBIDI` names it); and each line of paragraphs wrapped into lines (the fixtures', and random ones) with
