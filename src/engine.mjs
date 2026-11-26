@@ -431,7 +431,9 @@ export class Engine {
 
   // the reading process gets the folder the file must be in, and opens the file without following a link
   session(project, file) { const { abs, name } = this.sessionFile(project, file); return this.helper.request('session', { file: abs, dir: path.dirname(abs), name }); }
-  turn(project, file, ta) { const { abs, name } = this.sessionFile(project, file); return this.helper.request('turn', { file: abs, dir: path.dirname(abs), name, ta }); }
+  // a turn's items from `from` (its first item is 0), at most CAPS.oneTurn (src/view.mjs) at a time; without from, the
+  // answer as before from was taken
+  turn(project, file, ta, from) { const { abs, name } = this.sessionFile(project, file); return this.helper.request('turn', { file: abs, dir: path.dirname(abs), name, ta, ...(from === undefined ? {} : { from }) }); }
   record(project, file, line, whole = false) { const { abs, name } = this.sessionFile(project, file); return this.helper.request('record', { file: abs, dir: path.dirname(abs), name, line, whole }); }
   window(project, file, line, field, at) { const { abs, name } = this.sessionFile(project, file); return this.helper.request('window', { file: abs, dir: path.dirname(abs), name, line, field, at }); }
 

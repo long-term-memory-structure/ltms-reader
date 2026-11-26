@@ -11,7 +11,8 @@ import { blocksOf, indexTranscript, inputChannel, parseTranscript, repairedLiveP
 /** How much text each item carries to the page before the reader asks for the whole record. */
 export const LIMITS = Object.freeze({ prompt: 1200, reply: 600, input: 400, result: 400, note: 300 });
 /** At most this many items of one turn, and of a whole session, go to the page at once (a session of 20,000 tool calls
- *  was a 12.4 MB reply and 220,000 elements); the rest of a turn comes when the reader asks for it (turnItems). */
+ *  was a 12.4 MB reply and 220,000 elements); the rest of a turn comes when the reader asks for it (turnItems), at most
+ *  CAPS.oneTurn items at a time, from the item it asks from. */
 export const CAPS = Object.freeze({ turnItems: 200, sessionItems: 5000, oneTurn: 2000 });
 
 /** ltms's address prefix (cli.ts prefixOf): the file name's first 8 characters; agent-<id>.jsonl gives agent- and the
@@ -190,11 +191,19 @@ function capped(turns) {
   return turns;
 }
 
-/** Every item of one turn (up to CAPS.oneTurn), for a turn whose items the session view cut; null when there is no
- *  such turn. */
-export function turnItems(input, { name, ta }) {
+/** The items of one turn, for a turn whose items the session view cut, at most CAPS.oneTurn of them, and how many the
+ *  turn holds (total); null when there is no such turn. Asked without a start, its first items, as before a start was
+ *  taken: { items, total }. Asked from the from-th item (the first is 0; a whole number, which the caller checks), the
+ *  items from there, where they start, and how many of the turn's items come after them: { items, from, total, more },
+ *  so that a host reads a turn to its end by asking again from from + items.length until more is 0 (asked from past the
+ *  end: no items, and more 0). */
+export function turnItems(input, { name, ta, from }) {
   const turn = sessionView(input, { name, caps: false }).turns.find((t) => t.ta === ta);
-  return turn ? { items: turn.items.slice(0, CAPS.oneTurn), total: turn.items.length } : null;
+  if (!turn) return null;
+  const total = turn.items.length;
+  if (from === undefined) return { items: turn.items.slice(0, CAPS.oneTurn), total };
+  const items = turn.items.slice(from, from + CAPS.oneTurn);
+  return { items, from, total, more: Math.max(0, total - from - items.length) };
 }
 
 /** The parts of a record a person reads, before any is written out: its text blocks, thinking, tool calls (their input

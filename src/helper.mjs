@@ -87,9 +87,12 @@ const ops = {
   digest: (q) => digest(file(q), q.dir),
   hello: () => ({ pid: process.pid, node: process.versions.node, maxFile: MAX_FILE, ltms: JSON.parse(readFileSync(createRequire(import.meta.url).resolve('#ltms/package.json'), 'utf8')).version }),
   session: (q) => sessionView(load(file(q), q.dir), { name: name(q) }),
+  // without from, the answer this op gave before it took a start: { ta, items, total }, the turn's first items; with
+  // from, the items from there, and where they start and how many come after them (view.mjs turnItems)
   turn: (q) => {
     if (typeof q.ta !== 'string' || q.ta.length > 40) throw new Refusal('bad-request', 'a turn is named by its id, as <prefix>:T<n>');
-    const r = turnItems(load(file(q), q.dir), { name: name(q), ta: q.ta });
+    if (q.from !== undefined && (!Number.isSafeInteger(q.from) || q.from < 0)) throw new Refusal('bad-request', `from, where a turn's items start, is a whole number from 0 (the first item); given ${JSON.stringify(q.from)}`);
+    const r = turnItems(load(file(q), q.dir), { name: name(q), ta: q.ta, from: q.from });
     if (!r) throw new Refusal('no-turn', `${q.ta} is not a turn of ${q.name}`);
     return { ta: q.ta, ...r };
   },
