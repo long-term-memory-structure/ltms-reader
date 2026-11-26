@@ -12,7 +12,10 @@ limits.
   round, its two words on two lines, had stayed after 0.1.1's own pass took the session and round labels out of the
   comments. Each is now the plain words of what it pointed to, or is gone where the comment already says it: 70 places
   in 13 files, nothing but comments. Kept, as they are no labels: V8, the JavaScript engine; V3, in the Unicode
-  License's title; and the rules of UAX #9 and UAX #14 (W1 to W7, N0 to N2, LB9 and the rest). That no code changed was
+  License's title; and the rules of UAX #9 and UAX #14 (W1 to W7, N0 to N2, LB9 and the rest). A comment of
+  `src/view.mjs` named a transcript of the maintainer's by its id and lines, which a reader cannot look up either: it
+  now says what was measured there. And the comments of `src/main.mjs` now also say what the code does when the
+  command's process is gone and the screen's raw modes or the terminal's owner were not read. That no code changed was
   checked by two tokenizers, each over every `.mjs` file of `src/` and `bin/` at 0.1.1 and here, comments left out, file
   by file: acorn 8.19.0, the copy Node 26.13.1 ships, each token's type and value (53,510 tokens each side; 0 of 19
   files differ), and TypeScript 5.7.2's parser, every token of each file's syntax tree, its kind and its text (52,198
@@ -23,20 +26,17 @@ limits.
   before it, give 0 of 19 files differing too (2,936 tokens after a line break each side), and found a `return /*` and
   `*/ out;` put on two lines on purpose, which both tokenizers pass. Three of the files are among those the VS Code
   extension takes from this package (`src/engine.mjs`, `src/helper.mjs`, `src/view.mjs`), their comments only.
-- Tests: 444 → 446, run on 2026-11-26 at this release's code (Node 26.13.1: 446 passing; Node 24.18.0, on a second
-  machine: 446 passing; Node 24.22.3, 22.23.3 and 20.20.2 in docker: 438 passing, 0 failing, 8 skipped, as their images
-  have no GNU FriBidi, no python3, which the five tests of FriBidi's library run, and no Electron; each line the same
-  under `NODE_OPTIONS=--max-old-space-size=100` and `=500`, but Node 20.20.2 under `=100`, where the process of the
-  record view's tests was ended by SIGABRT in some runs, Node's heap running out in its test of a record nested 990
-  deep, the tests before it passing: in 1 of 5 runs of the whole suite and 3 of 20 runs of that file alone; 0.1.1's
-  Tests line has three earlier sets of such runs). Two are new, in `test/escapes.test.mjs`, the code they run unchanged,
-  both of the screen's process when the command's process is gone. Where the terminal is read to be another process
-  group's and the screen's raw modes could not be read when it opened, it ends by Node's own exit, 129, not by SIGKILL;
-  where which process group has the terminal cannot be read, it restores the terminal, its modes too, and ends by
-  SIGKILL, not by that exit (the job-control shell's Known limit, below). Each was shown to fail on a copy of the code
-  changed on purpose: the first with the case of the raw modes not read taken out, the second with a terminal whose
-  process group cannot be read taken for another group's. Not run at this release's code: the runs by which 0.1.1's
-  Tests line says what that abort needs, and those in which the record opened under `=114`.
+- Tests: 444 → 446 (runs pending). Two are new, in `test/escapes.test.mjs`, the code they run unchanged, both of the
+  screen's process when the command's process is gone. Where the terminal is read to be another process group's and the
+  screen's raw modes could not be read when it opened, it writes the leave sequence, then ends by Node's own exit, 129,
+  not by SIGKILL; where which process group has the terminal cannot be read, it writes the leave sequence and sets raw
+  mode off, then ends by SIGKILL, not by that exit, whether the raw modes were read when the screen opened or not (the
+  job-control shell's Known limit, below). The tests' stand-in for the process returns from its exit and its kill, and
+  logs each in one order with what is written and each raw mode set, so that what comes before the end is checked; the
+  test of the terminal still this process group's checks that order too. Each new test was shown to fail on copies of
+  the code changed on purpose: the first with the case of the raw modes not read taken out, and with Node's exit called
+  before the leave sequence; the second with a terminal whose process group cannot be read taken for another group's,
+  with SIGKILL sent before the leave sequence, and with every case of the raw modes not read sent to Node's exit.
 - **Clarifications of 0.1.1's notes.** Its section below is as it was released. Where one of its sentences can be read
   otherwise than it means, the sentence, and what it means:
   - The bullet on `--help`, the keys screen and the refusal, "and that, for a line that begins with a right-to-left
@@ -69,9 +69,11 @@ limits.
     could not be read when the screen opened (`stty -g` failed or took more than 2 s), whatever the modes are then, a
     shell's own too; in both cases only where the terminal is read to be another process group's (in `/proc/self/stat`,
     on Linux), and by Node's own exit, 129. Where which process group has it cannot be read (another system, no
-    terminal), the screen's process restores the terminal, its modes too, as where the terminal is still its own, and
-    ends by SIGKILL. Read in `src/main.mjs`; each case is run by one of the two new tests (the Tests line above),
-    neither in a terminal.
+    terminal), the screen's process writes the leave sequence and sets the modes back itself, as where the terminal is
+    still its own, and ends by SIGKILL; where a shell has in fact taken the terminal back, the kernel refuses it those
+    modes, its process group then a background one, orphaned, so that the shell's modes stay, and under a shell that
+    sets none the screen's raw ones (reasoned from the code, not run). Read in `src/main.mjs`; each case is run by one
+    of the two new tests (the Tests line above), neither in a terminal.
   - The narrow screen's Known limit, "at 30 columns, 38 and 31": at 30 columns the line that says the sessions are being
     read is 38 columns wide and the search line 31; the line with a transcript's name (30 columns, the one measured)
     fits.
