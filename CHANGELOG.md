@@ -2,8 +2,8 @@
 
 ## 0.1.2 (not yet released)
 
-Comments and documents only: no code changed. Every `.mjs` file of `src/` and `bin/` holds 0.1.1's code, token for token
-(the first entry), so what 0.1.1's notes say was measured at its code holds at this release's, and so do its Known
+Comments, documents and two tests: no code changed. Every `.mjs` file of `src/` and `bin/` holds 0.1.1's code, token for
+token (the first entry), so what 0.1.1's notes say was measured at its code holds at this release's, and so do its Known
 limits.
 
 - **The shipped comments in plain words.** The comments of `src/` named findings and decided items by labels from the
@@ -23,10 +23,13 @@ limits.
   before it, give 0 of 19 files differing too (2,936 tokens after a line break each side), and found a `return /*` and
   `*/ out;` put on two lines on purpose, which both tokenizers pass. Three of the files are among those the VS Code
   extension takes from this package (`src/engine.mjs`, `src/helper.mjs`, `src/view.mjs`), their comments only.
-- Tests: 444, none changed. Run at this release's code on 2026-11-23, on Node 24.18.0 on a second machine, as `npm test`
-  runs them, with the pinned Unicode files named: 444 passing, 0 failing, 0 skipped, as at 0.1.1 (Unicode's conformance
-  test: 91,707 cases, the 102 with an explicit formatting character left out, 91,605 passed). The other Node lines'
-  figures are 0.1.1's, at the same code.
+- Tests: 446 (runs pending). Two are new, in `test/escapes.test.mjs`, the code they run unchanged, both of the screen's
+  process when the command's process is gone. Where the terminal is read to be another process group's and the screen's
+  raw modes could not be read when it opened, it ends by Node's own exit, 129, not by SIGKILL; where which process group
+  has the terminal cannot be read, it restores the terminal, its modes too, and ends by SIGKILL, not by that exit (the
+  job-control shell's Known limit, below). Each was shown to fail on a copy of the code changed on purpose: the first
+  with the case of the raw modes not read taken out, the second with a terminal whose process group cannot be read taken
+  for another group's.
 - **Clarifications of 0.1.1's notes.** Its section below is as it was released. Where one of its sentences can be read
   otherwise than it means, the sentence, and what it means:
   - The bullet on `--help`, the keys screen and the refusal, "and that, for a line that begins with a right-to-left
@@ -54,20 +57,28 @@ limits.
   - The transcript's Known limit, "and one over 480 MB at all": one over 480 MB is refused at every memory setting.
   - The screen's process's Known limit, "learns of it by an IPC channel between the two, which closes, restores the
     terminal and ends": the channel closes; the screen's process then restores the terminal and ends.
+  - The job-control shell's Known limit, "it puts back the modes it started with only where they are still the screen's
+    raw ones, as under a shell that sets none": where they are still the screen's raw ones, and also where the raw ones
+    could not be read when the screen opened (`stty -g` failed or took more than 2 s), whatever the modes are then, a
+    shell's own too; in both cases only where the terminal is read to be another process group's (in `/proc/self/stat`,
+    on Linux), and by Node's own exit, 129. Where which process group has it cannot be read (another system, no
+    terminal), the screen's process restores the terminal, its modes too, as where the terminal is still its own, and
+    ends by SIGKILL. Read in `src/main.mjs`; each case is run by one of the two new tests (the Tests line above),
+    neither in a terminal.
   - The narrow screen's Known limit, "at 30 columns, 38 and 31": at 30 columns the line that says the sessions are being
     read is 38 columns wide and the search line 31; the line with a transcript's name (30 columns, the one measured)
     fits.
   - The end of the Known limits, "each measured again at this release's code or traced to the run that measured it": or
     read in the code, or reasoned; each entry says which (that both processes killed at once leave nothing to restore
     the terminal is reasoned, not run; the kept list of sessions is read in `src/engine.mjs` and `src/app.mjs`).
-  - The README: its sentences of the same wording say what they mean (the narrow screen, the three sets of runs), and
-    its note on what the tests do with `NODE_OPTIONS` is said plainly.
+  - The README: its sentences of the same wording say what they mean (the narrow screen, the three sets of runs, the
+    job-control shell), and its note on what the tests do with `NODE_OPTIONS` is said plainly.
 - **Said by the README since 0.1.0, and not as a change before:** the reader's Unicode Bidirectional Algorithm
   (`src/bidi.mjs`) is checked against Unicode's conformance test, `BidiCharacterTest.txt` 17.0.0, in every case without
   an explicit formatting character (the reader shows such a character as an escape and never applies it): the test
   leaves out the 102 cases with one and asserts that count, as it did at 0.1.0 (read in `test/bidi.test.mjs`, at 0.1.0
-  and here); at this release's code, 91,707 cases, 91,605 tested, 91,605 passed (above). Not a limit: a note of since
-  when it holds.
+  and here); at this release's code, 91,707 cases, 91,605 tested, 91,605 passed (on 2026-11-23, on Node 24.18.0 on a
+  second machine). Not a limit: a note of since when it holds.
 
 ### Known limits
 
