@@ -110,9 +110,13 @@ export function main(argv, { stdin = process.stdin, stdout = process.stdout, std
   // group is then a background one, orphaned, so that the kernel refuses it the terminal's modes (EIO), but where SIGTTOU
   // is blocked, as Node's own exit blocks it to put back the modes this process started with: that put them back over
   // the shell's (the terminal echoed what was typed twice). So the leave sequence is written at once (the screen), and
-  // when the terminal is no longer this process group's, the modes are left to the shell, but if they are still the
-  // screen's raw ones (`stty -g`, read when the screen opened): a shell that sets none (as dash's job control sets none)
-  // gets them back by Node's own exit; otherwise this process ends by SIGKILL, without that exit.
+  // when the terminal is read to be no longer this process group's, the modes are left to the shell, but if they are
+  // still the screen's raw ones (`stty -g`, read when the screen opened), or those could not be read then (stty failed,
+  // or took longer than its 2 s: there is nothing to compare with): a shell that sets none (as dash's job control sets
+  // none) gets them back by Node's own exit, and so does any shell where the raw ones were not read, over its own modes
+  // if it has set them; otherwise this process ends by SIGKILL, without that exit. Where who has the terminal cannot be
+  // read (terminalOwner() null: another system, no terminal), it is taken to be still this group's: the screen puts the
+  // modes back itself, and this process ends by SIGKILL.
   const commandGone = () => {
     if (finished) return;
     finished = true;
