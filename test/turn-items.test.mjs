@@ -1,0 +1,121 @@
+// test/turn-items.test.mjs — one turn's items read to the turn's end, at most CAPS.oneTurn at a time: turnItems from a
+// start, the reading process's turn request with `from`, and the engine's turn(project, file, ta, from). Asked without
+// a start, each answers as it did before it took one: the turn's first CAPS.oneTurn items and its total.
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { parseTranscript } from 'long-term-memory-structure';
+import { Engine, Refusal, childEnv } from '../src/engine.mjs';
+import { CAPS, sessionView, turnItems } from '../src/view.mjs';
+
+const base = (sid) => ({ isSidechain: false, userType: 'external', cwd: '/work/x', sessionId: sid, version: '2.0.0', gitBranch: 'main', entrypoint: 'cli' });
+const uuid = (n) => `e0000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+/** One turn of n Bash calls, each answered: the prompt on line 1, call k on line 2 + 2k (its command `echo k`), its
+ *  result on line 3 + 2k. */
+function manyCalls(n, sid) {
+  const recs = [{ ...base(sid), parentUuid: null, type: 'user', message: { role: 'user', content: 'run them all' }, uuid: uuid(1), timestamp: '2026-01-08T10:00:00.000Z', promptSource: 'typed' }];
+  let parent = uuid(1), k = 2;
+  for (let i = 0; i < n; i++) {
+    const a = uuid(k++), r = uuid(k++), id = `toolu_${i}`;
+    recs.push({ ...base(sid), parentUuid: parent, type: 'assistant', message: { id: `msg_${i}`, type: 'message', role: 'assistant', model: 'm', content: [{ type: 'tool_use', id, name: 'Bash', input: { command: `echo ${i}` } }], stop_reason: 'tool_use', usage: { input_tokens: 1, output_tokens: 1 } }, requestId: `req_${i}`, uuid: a, timestamp: '2026-01-08T10:00:01.000Z' });
+    recs.push({ ...base(sid), parentUuid: a, type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content: String(i), is_error: false }] }, uuid: r, timestamp: '2026-01-08T10:00:02.000Z' });
+    parent = r;
+  }
+  return `${recs.map((x) => JSON.stringify(x)).join('\n')}\n`;
+}
+
+// a turn of two whole pages and 7 items more: three answers read it to its end
+const N = 2 * CAPS.oneTurn + 7, NAME = 'ffffffff-long-turn.jsonl', TA = 'ffffffff:T001';
+const TEXT = manyCalls(N, 'f'), t = parseTranscript(TEXT);
+const whole = sessionView(t, { name: NAME, caps: false }).turns[0].items;
+
+/** The answers to the turn asked from 0, then from where each answer's items end, until one says none come after them;
+ *  `ask(from)` gives one answer. Each answer's fields are checked against the turn as built. */
+async function readToTheEnd(ask) {
+  const pages = [];
+  for (let from = 0; ;) {
+    assert.ok(pages.length <= Math.ceil(N / CAPS.oneTurn), `the answers end: ${pages.length} so far, for ${N} items`);
+    const r = await ask(from);
+    assert.equal(r.from, from, 'the answer says where its items start');
+    assert.equal(r.total, N, "and how many items the turn holds");
+    assert.equal(r.items.length, Math.min(CAPS.oneTurn, N - from), `at most CAPS.oneTurn items, from ${from}`);
+    assert.equal(r.more, N - from - r.items.length, `and how many come after them, from ${from}`);
+    pages.push(r);
+    if (r.more === 0) return pages;
+    from += r.items.length;
+  }
+}
+
+test('the built turn: one item per call, call k on line 2 + 2k, in line order', () => {
+  assert.equal(whole.length, N);
+  whole.forEach((x, k) => {
+    assert.deepEqual([x.kind, x.line, x.input.text], ['call', 2 + 2 * k, `echo ${k}`], `item ${k}`);
+  });
+});
+
+test('turnItems from a start gives the items from there, at most CAPS.oneTurn, where they start and how many come after them; read so to its end, the turn gives every item once, in line order', async () => {
+  const first = turnItems(t, { name: NAME, ta: TA, from: 0 });
+  const second = turnItems(t, { name: NAME, ta: TA, from: first.items.length });
+  assert.equal(second.items[0]?.line, whole[CAPS.oneTurn].line, `the items from ${CAPS.oneTurn} begin with the turn's item ${CAPS.oneTurn} (line ${whole[CAPS.oneTurn].line}), not with line ${first.items[0].line} again`);
+  const pages = await readToTheEnd((from) => turnItems(t, { name: NAME, ta: TA, from }));
+  assert.equal(pages.length, 3);
+  for (const r of pages) assert.deepEqual(Object.keys(r).sort(), ['from', 'items', 'more', 'total']);
+  const read = pages.flatMap((r) => r.items);
+  assert.deepEqual(read.map((x) => x.line), whole.map((_, k) => 2 + 2 * k), 'every item once, in line order');
+  assert.deepEqual(read, whole, 'each item as the uncut session view gives it');
+  // past the end: no items, and none after them
+  for (const from of [N, N + 5]) assert.deepEqual(turnItems(t, { name: NAME, ta: TA, from }), { items: [], from, total: N, more: 0 }, `from ${from}`);
+  assert.equal(turnItems(t, { name: NAME, ta: 'ffffffff:T002', from: 0 }), null, 'no such turn');
+});
+
+test('turnItems without a start answers as before: the first CAPS.oneTurn items and the total, and nothing else', () => {
+  const r = turnItems(t, { name: NAME, ta: TA });
+  assert.deepEqual(Object.keys(r), ['items', 'total']);
+  assert.equal(r.total, N);
+  assert.deepEqual(r.items, whole.slice(0, CAPS.oneTurn));
+  assert.equal(turnItems(t, { name: NAME, ta: 'ffffffff:T002' }), null);
+});
+
+// the reading process and the engine, on the same turn in a folder of this test's own
+const top = mkdtempSync(path.join(tmpdir(), 'ltms-reader-turn-items-'));
+const root = path.join(top, 'root'), APP = '-home-me-app', abs = path.join(root, APP, NAME);
+mkdirSync(path.join(root, APP), { recursive: true });
+writeFileSync(abs, TEXT);
+const engine = new Engine({ root, env: childEnv(process.env), idleMs: 60_000 });
+test.after(() => { engine.dispose(); rmSync(top, { recursive: true, force: true }); });
+const asked = { file: abs, dir: path.dirname(abs), name: NAME, ta: TA };
+/** An answer as it comes over the reading process's stdout: JSON. */
+const overJson = (v) => JSON.parse(JSON.stringify(v));
+
+test("the reading process's turn request with from: the items from there, the start and how many come after them, to the turn's end", async () => {
+  const second = await engine.helper.request('turn', { ...asked, from: CAPS.oneTurn });
+  assert.equal(second.items[0]?.line, whole[CAPS.oneTurn].line, `the items from ${CAPS.oneTurn} begin with line ${whole[CAPS.oneTurn].line}, not with line ${second.items[0]?.line}`);
+  const pages = await readToTheEnd((from) => engine.helper.request('turn', { ...asked, from }));
+  for (const r of pages) assert.deepEqual(Object.keys(r), ['ta', 'items', 'from', 'total', 'more']);
+  assert.ok(pages.every((r) => r.ta === TA));
+  assert.deepEqual(pages.flatMap((r) => r.items), overJson(whole), 'every item once, in line order');
+});
+
+test("the reading process's turn request without from gets the answer it got before from took a start: { ta, items, total }, the first CAPS.oneTurn items", async () => {
+  const r = await engine.helper.request('turn', asked);
+  assert.deepEqual(Object.keys(r), ['ta', 'items', 'total']);
+  assert.deepEqual(r, overJson({ ta: TA, items: whole.slice(0, CAPS.oneTurn), total: N }));
+});
+
+test("the reading process refuses a from that is not a whole number of 0 or more, naming what was given", async () => {
+  for (const bad of [-1, 1.5, '2000', null, true, [], {}, 2 ** 53]) {
+    await assert.rejects(engine.helper.request('turn', { ...asked, from: bad }), (e) => e instanceof Refusal && e.kind === 'bad-request' && e.message.endsWith(`given ${JSON.stringify(bad)}`), `from ${JSON.stringify(bad)}`);
+  }
+});
+
+test("the engine's turn(project, file, ta, from) reads a turn to its end; turn(project, file, ta) answers as before", async () => {
+  const second = await engine.turn(APP, NAME, TA, CAPS.oneTurn);
+  assert.equal(second.items[0]?.line, whole[CAPS.oneTurn].line, `the items from ${CAPS.oneTurn} begin with line ${whole[CAPS.oneTurn].line}, not with line ${second.items[0]?.line}`);
+  const pages = await readToTheEnd((from) => engine.turn(APP, NAME, TA, from));
+  assert.deepEqual(pages.flatMap((r) => r.items), overJson(whole));
+  const r = await engine.turn(APP, NAME, TA);
+  assert.deepEqual(r, overJson({ ta: TA, items: whole.slice(0, CAPS.oneTurn), total: N }));
+  assert.deepEqual(Object.keys(r), ['ta', 'items', 'total']);
+});
