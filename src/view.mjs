@@ -155,9 +155,9 @@ export function sessionView(input, { name, caps = true }) {
   }
   // A compaction made by /compact: Claude Code writes the boundary and its summary first, then the
   // command's own records with the command's earlier time, so the /compact opens the turn after the one that holds its
-  // compaction (measured: the demo's dc532898, L128 at 00:57:02, its /compact at L131, 00:56:23). Where ltms's turns put
-  // the compaction inside the /compact's own turn (its fixtures library-detached*.jsonl), no note is made. Nothing is
-  // moved; each says which made which. An automatic compaction has no command.
+  // compaction (measured in a transcript Claude Code wrote: the boundary three lines before the /compact, 39 s after
+  // it). Where ltms's turns put the compaction inside the /compact's own turn (its fixtures library-detached*.jsonl),
+  // no note is made. Nothing is moved; each says which made which. An automatic compaction has no command.
   const COMPACT = /<command-name>\/compact<\/command-name>/;
   const held = [...lead.map((x) => [x, -1]), ...out.flatMap((tu, i) => tu.items.filter((x) => x.kind === 'compaction').map((x) => [x, i]))];
   for (const [x, i] of held) {

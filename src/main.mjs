@@ -115,8 +115,10 @@ export function main(argv, { stdin = process.stdin, stdout = process.stdout, std
   // or took longer than its 2 s: there is nothing to compare with): a shell that sets none (as dash's job control sets
   // none) gets them back by Node's own exit, and so does any shell where the raw ones were not read, over its own modes
   // if it has set them; otherwise this process ends by SIGKILL, without that exit. Where who has the terminal cannot be
-  // read (terminalOwner() null: another system, no terminal), it is taken to be still this group's: the screen puts the
-  // modes back itself, and this process ends by SIGKILL.
+  // read (terminalOwner() null: another system, no terminal), it is taken to be still this group's: the screen sets the
+  // modes back itself, which the kernel refuses where a shell has in fact taken the terminal back, as above (the
+  // shell's modes then stay, or a shell that sets none is left the raw ones; reasoned, not run), and this process ends
+  // by SIGKILL.
   const commandGone = () => {
     if (finished) return;
     finished = true;
