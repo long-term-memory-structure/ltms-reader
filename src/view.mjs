@@ -7,6 +7,7 @@
 // repaired live path, addresses <prefix>:L<line>, turn ids <prefix>:T<nnn>. What ltms never prints, the text, is shown
 // here, because the person reading is the one whose transcripts these are, on their own machine.
 import { blocksOf, indexTranscript, inputChannel, parseTranscript, repairedLivePath, turnsOf } from '#ltms';
+import * as core from '#ltms';
 
 /** How much text each item carries to the page before the reader asks for the whole record. */
 export const LIMITS = Object.freeze({ prompt: 1200, reply: 600, input: 400, result: 400, note: 300 });
@@ -15,9 +16,12 @@ export const LIMITS = Object.freeze({ prompt: 1200, reply: 600, input: 400, resu
  *  CAPS.oneTurn items at a time, from the item it asks from. */
 export const CAPS = Object.freeze({ turnItems: 200, sessionItems: 5000, oneTurn: 2000 });
 
-/** ltms's address prefix (cli.ts prefixOf): the file name's first 8 characters; agent-<id>.jsonl gives agent- and the
- *  id's first 8, since those names all start alike. */
-export const prefixOf = (name) => (name.startsWith('agent-') ? `agent-${name.slice(6, 14)}` : name.slice(0, 8));
+/** ltms's address prefix of a file's name, as every ltms command gives it: ltms's own addressPrefix, which it exports
+ *  from 0.3.1 on (the name's first 8 characters counted in code points, so that a character outside the Basic
+ *  Multilingual Plane is never cut in two; for agent-<id>.jsonl, whose names all start alike, agent- and the 8 after
+ *  it), so that the two cannot differ. With an ltms that does not export it (0.3.0, which package.json's range admits),
+ *  that ltms's own rule (its cli.js prefixOf): the first 8 UTF-16 code units, or agent- and the 8 after it. */
+export const prefixOf = typeof core.addressPrefix === 'function' ? core.addressPrefix : (name) => (name.startsWith('agent-') ? `agent-${name.slice(6, 14)}` : name.slice(0, 8));
 
 /** Content as one string, as ltms reads it (cli.ts flat): a string as it is; an array as its text blocks and bare
  *  strings, joined by new lines; anything else as ''. */
