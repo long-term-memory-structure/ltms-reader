@@ -93,6 +93,19 @@ test('turnItems without a start answers as before: the first CAPS.oneTurn items 
   assert.equal(turnItems(t, { name: NAME, ta: 'ffffffff:T002' }), null);
 });
 
+test("turnItems keeps the uncut view of the parse and name it was last asked of: asked again, a page's items are the very ones of the pages before (the view built once); under another name, that name's own; of another parse, its own", () => {
+  const own = parseTranscript(TEXT);   // a parse of this test's own, asked of nowhere else
+  const first = turnItems(own, { name: NAME, ta: TA, from: 0 }), again = turnItems(own, { name: NAME, ta: TA });
+  const second = turnItems(own, { name: NAME, ta: TA, from: CAPS.oneTurn }), secondAgain = turnItems(own, { name: NAME, ta: TA, from: CAPS.oneTurn });
+  assert.deepEqual(first.items, whole.slice(0, CAPS.oneTurn), 'the items as the uncut session view gives them');
+  assert.ok(first.items.every((x, k) => x === again.items[k]) && second.items.every((x, k) => x === secondAgain.items[k]), 'the same objects, page after page: the uncut view was built once');
+  const other = 'eeeeeeee-other.jsonl';
+  assert.equal(turnItems(own, { name: other, ta: 'eeeeeeee:T001', from: 0 })?.items[0].a, 'eeeeeeee:L2', "another name: that name's addresses");
+  assert.equal(turnItems(own, { name: other, ta: TA, from: 0 }), null, "and its turn ids, not the first name's");
+  assert.equal(turnItems(own, { name: NAME, ta: TA, from: 0 }).items[0].a, 'ffffffff:L2', 'the first name again: its own');
+  assert.equal(turnItems(parseTranscript(manyCalls(5, 'g')), { name: NAME, ta: TA, from: 0 }).total, 5, 'another parse: its own turn');
+});
+
 // the reading process and the engine, on the same turn in a folder of this test's own
 const top = mkdtempSync(path.join(tmpdir(), 'ltms-reader-turn-items-'));
 const root = path.join(top, 'root'), APP = '-home-me-app', abs = path.join(root, APP, NAME);
