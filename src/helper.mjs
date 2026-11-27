@@ -23,6 +23,9 @@ const MAX_FILE = Math.min(480 * 1024 * 1024, Math.floor(getHeapStatistics().heap
 class Refusal extends Error { constructor(kind, message) { super(message); this.kind = kind; } }
 
 const cache = new Map();   // key → { t, bytes }, the most recently used last
+// Each parse's reading: the file's size, mtime and inode when it was read, which its key in the cache holds too. An
+// answer from a start gives it (turn), so that a host reading a turn in pages sees the file change between two.
+const readings = new WeakMap();
 /** Open one transcript as load() does, and return its descriptor and its stat; the caller closes it. */
 function openChecked(file, dir) {
   let fd;
@@ -71,6 +74,7 @@ function load(file, dir) {
     if (hit) { cache.delete(key); cache.set(key, hit); return hit.t; }
     for (const k of [...cache.keys()]) if (k.startsWith(`${file}\0`)) cache.delete(k);   // an older reading of the same file
     const t = parseTranscript(readFileSync(fd, 'utf8'));
+    readings.set(t, { size: st.size, mtimeMs: st.mtimeMs, ino: String(st.ino) });
     cache.set(key, { t, bytes: st.size });
     let total = 0;
     for (const v of cache.values()) total += v.bytes;
@@ -88,13 +92,15 @@ const ops = {
   hello: () => ({ pid: process.pid, node: process.versions.node, maxFile: MAX_FILE, ltms: JSON.parse(readFileSync(createRequire(import.meta.url).resolve('#ltms/package.json'), 'utf8')).version }),
   session: (q) => sessionView(load(file(q), q.dir), { name: name(q) }),
   // without from, the answer this op gave before it took a start: { ta, items, total }, the turn's first items; with
-  // from, the items from there, and where they start and how many come after them (view.mjs turnItems)
+  // from, the items from there, and where they start and how many come after them (view.mjs turnItems), and the reading
+  // they came from (reading: the file's size, mtime and inode as read), which a host compares from page to page
   turn: (q) => {
     if (typeof q.ta !== 'string' || q.ta.length > 40) throw new Refusal('bad-request', 'a turn is named by its id, as <prefix>:T<n>');
     if (q.from !== undefined && (!Number.isSafeInteger(q.from) || q.from < 0)) throw new Refusal('bad-request', `from, where a turn's items start, is a whole number from 0 (the first item); given ${JSON.stringify(q.from)}`);
-    const r = turnItems(load(file(q), q.dir), { name: name(q), ta: q.ta, from: q.from });
+    const t = load(file(q), q.dir);
+    const r = turnItems(t, { name: name(q), ta: q.ta, from: q.from });
     if (!r) throw new Refusal('no-turn', `${q.ta} is not a turn of ${q.name}`);
-    return { ta: q.ta, ...r };
+    return q.from === undefined ? { ta: q.ta, ...r } : { ta: q.ta, ...r, reading: readings.get(t) };
   },
   record: (q) => {
     const v = recordView(load(file(q), q.dir), line(q), { name: name(q), whole: q.whole === true });

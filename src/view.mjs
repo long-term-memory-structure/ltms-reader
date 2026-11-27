@@ -200,7 +200,10 @@ function capped(turns) {
  *  taken: { items, total }. Asked from the from-th item (the first is 0; a whole number, which the caller checks), the
  *  items from there, where they start, and how many of the turn's items come after them: { items, from, total, more },
  *  so that a host reads a turn to its end by asking again from from + items.length until more is 0 (asked from past the
- *  end: no items, and more 0). */
+ *  end: no items, and more 0). Each answer is of the parse it is asked of: the reading process gives each of its
+ *  answers from a start the reading it came from (reading: the file's size, mtime and inode as read), and a host starts
+ *  again from 0 where a page's reading is not the first page's, for the turn may have changed between them (rewound, or
+ *  gone on), whatever its total says. */
 export function turnItems(input, { name, ta, from }) {
   const turn = sessionView(input, { name, caps: false }).turns.find((t) => t.ta === ta);
   if (!turn) return null;
