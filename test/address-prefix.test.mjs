@@ -2,9 +2,11 @@
 // ltms 0.3.1's addressPrefix, a name's first 8 characters counted in code points (so a character outside the Basic
 // Multilingual Plane is never cut in two), and for agent-<id>.jsonl agent- and the 8 after it. So the session view's
 // addresses and turn ids are the ones `ltms skeleton` prints for a name with such a character among its first 8, and so
-// are the terminal's. Every string outside ASCII here is built from code points, never typed.
+// are a record's view's and the terminal's. Every string outside ASCII here is built from code points, never typed.
+// With an ltms that exports no addressPrefix (0.3.0, which package.json's range admits), the prefix is that ltms's own
+// rule: the tests that compare with ltms's CLI hold there too, and the two that need addressPrefix are skipped.
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -13,15 +15,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as ltms from 'long-term-memory-structure';
 import { parseTranscript } from 'long-term-memory-structure';
+import { App } from '../src/app.mjs';
 import { readTranscript } from '../src/reading.mjs';
 import { FileSource, errorClasses } from '../src/sources.mjs';
-import { prefixOf, sessionView } from '../src/view.mjs';
+import { prefixOf, recordView, sessionView } from '../src/view.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const FX = path.join(here, 'fixtures', 'ltms');
 const require = createRequire(import.meta.url);
 const CLI = require.resolve('long-term-memory-structure/dist/cli.js');
 const VERSION = require('long-term-memory-structure/package.json').version;
+/** Whether the installed ltms exports its rule (0.3.1 on); where it does not, why a test that needs it is skipped. */
+const RULE = typeof ltms.addressPrefix === 'function';
+const NO_RULE = `the installed ltms (${VERSION}) exports no addressPrefix, as 0.3.0 does not: the prefix follows that ltms's own rule, which the tests against its CLI check`;
 
 const E = String.fromCodePoint(0x1f600);                                     // outside the BMP: two UTF-16 units
 const HI = String.fromCharCode(0xd83d), LO = String.fromCharCode(0xde00);    // its two units, each alone
@@ -53,8 +59,11 @@ const PLAIN = [
   [`abcdefg${HI}`, `abcdefg${HI}`, 'a high surrogate at the end, with no low one after it'],
 ];
 
-test('the address prefix of a name with a character outside the BMP among its first 8: 8 characters, each whole, as ltms 0.3.1 gives it', () => {
-  for (const [name, want, what] of ASTRAL) assert.equal(units(prefixOf(name)), units(want), `${JSON.stringify(name)} (${what}): ${JSON.stringify(prefixOf(name))}`);
+test('the address prefix of a name with a character outside the BMP among its first 8: 8 characters, each whole, as ltms 0.3.1 gives it', { skip: RULE ? false : NO_RULE }, () => {
+  for (const [name, want, what] of ASTRAL) {
+    assert.equal(units(ltms.addressPrefix(name)), units(want), `the installed ltms's own rule: ${JSON.stringify(name)} (${what})`);
+    assert.equal(units(prefixOf(name)), units(want), `${JSON.stringify(name)} (${what}): ${JSON.stringify(prefixOf(name))}`);
+  }
 });
 
 test('the address prefix of the plain names, and of lone surrogates, is what it was: 8 UTF-16 units (agent- and 8)', () => {
@@ -77,8 +86,7 @@ function corpus() {
   return out;
 }
 
-test("the address prefix is the installed ltms's addressPrefix for every name of the corpus", () => {
-  assert.equal(typeof ltms.addressPrefix, 'function', `the installed ltms (${VERSION}) exports addressPrefix, as 0.3.1 and later do`);
+test("the address prefix is the installed ltms's addressPrefix for every name of the corpus", { skip: RULE ? false : NO_RULE }, () => {
   const names = corpus();
   assert.equal(names.length, 2 * 10 * 13 + 4000);
   assert.ok(names.filter((n) => [...prefixOf(n)].some((c) => c.codePointAt(0) > 0xffff)).length > 100, 'and many of them have a character outside the BMP in their prefix');
@@ -89,6 +97,8 @@ test("the address prefix is the installed ltms's addressPrefix for every name of
 const top = mkdtempSync(path.join(tmpdir(), 'ltms-reader-prefix-'));
 test.after(() => rmSync(top, { recursive: true, force: true }));
 const skeleton = (file) => execFileSync(process.execPath, [CLI, 'skeleton', file], { encoding: 'utf8' }).split('\n').filter(Boolean).map((l) => JSON.parse(l));
+/** The prefix the installed ltms's CLI gives a file, from the first turn id `ltms skeleton` prints for it. */
+const cliPrefix = (sk) => { const ta = sk.find((l) => l.k === 'turn').ta; return ta.slice(0, ta.lastIndexOf(':')); };
 
 for (const [fixture, name] of [['demo.jsonl', `abcdefg${E}-demo.jsonl`], ['demo.jsonl', `${E}bcdefghij.jsonl`], ['agent-a0123456789abcdef.jsonl', `agent-abcdefg${E}x.jsonl`]]) {
   test(`the session view's addresses and turn ids are the ones ltms skeleton prints: ${fixture} named ${JSON.stringify(name)}`, () => {
@@ -102,12 +112,22 @@ for (const [fixture, name] of [['demo.jsonl', `abcdefg${E}-demo.jsonl`], ['demo.
     const key = (ta, a, r) => JSON.stringify([ta, a, r]);
     assert.deepEqual(v.turns.flatMap((t) => t.items.filter((x) => x.kind === 'call').map((x) => key(t.ta, x.a, x.r))).sort(), calls.map((c) => key(c.ta, c.a, c.r)).sort(), 'calls and their results');
   });
+  test(`a record's view gives the address ltms skeleton prints for its line, each call's and each result's: ${fixture} named ${JSON.stringify(name)}`, () => {
+    const file = path.join(top, 'record', name);   // a folder of its own, the same name
+    mkdirSync(path.dirname(file), { recursive: true });
+    copyFileSync(path.join(FX, fixture), file);
+    const t = parseTranscript(readFileSync(file, 'utf8'));
+    const addresses = skeleton(file).filter((l) => l.k === 'call').flatMap((c) => (c.r ? [c.a, c.r] : [c.a]));
+    assert.ok(addresses.length > 0, 'the CLI prints calls');
+    for (const a of addresses) assert.equal(units(recordView(t, Number(a.slice(a.lastIndexOf(':L') + 2)), { name }).a), units(a), a);
+  });
 }
 
 test("the terminal's prefix for such a name is ltms's: the transcript read, the file given to the reader, and the failed calls' error classes from ltms skeleton", async () => {
   const name = `abcdefg${E}-terminal.jsonl`, file = path.join(top, name);
   copyFileSync(path.join(FX, 'demo.jsonl'), file);
-  const want = `abcdefg${E}`;
+  const sk = skeleton(file), want = cliPrefix(sk);   // the installed ltms's own prefix for this name, as its CLI prints it
+  if (RULE) assert.equal(units(want), units(`abcdefg${E}`), 'with ltms 0.3.1 on: 8 characters, the emoji whole');
   const doc = readTranscript(file);
   assert.equal(units(doc.prefix), units(want), 'readTranscript');
   assert.ok(doc.view.turns.every((t) => t.ta.startsWith(`${want}:T`)), 'its turn ids');
@@ -117,10 +137,23 @@ test("the terminal's prefix for such a name is ltms's: the transcript read, the 
     assert.deepEqual(await src.resolve(want), [{ project: null, file: name }], 'its address prefix opens it');
     // the error classes are matched to the view's calls by turn id and address: with another prefix, none matches
     const failed = doc.view.turns.flatMap((t) => t.items.filter((x) => x.kind === 'call' && x.ok === false));
-    const classes = skeleton(file).filter((l) => l.k === 'call' && l.ok === false).map((l) => l.ek);
+    const classes = sk.filter((l) => l.k === 'call' && l.ok === false).map((l) => l.ek);
     assert.equal(failed.length, 5);
     assert.ok(classes.length === 5 && classes.every((c) => typeof c === 'string'), `ltms skeleton gives each failed call its class: ${JSON.stringify(classes)}`);
     const ek = await errorClasses(file, doc.view);
     assert.deepEqual(failed.map((x) => ek.get(x)), classes);
   } finally { src.dispose?.(); }
+});
+
+test("the session's title in the terminal shows the prefix ltms skeleton prints, for such a name", async () => {
+  const name = `abcdefg${E}-title.jsonl`, file = path.join(top, name);
+  copyFileSync(path.join(FX, 'demo.jsonl'), file);
+  const want = cliPrefix(skeleton(file));
+  const source = new FileSource({ file });
+  const app = new App({ source, cols: 120, rows: 24, timeZone: 'UTC' });
+  try {
+    app.start(); await app.idle();
+    const title = app.lines()[0].map((x) => x.text).join('');
+    assert.ok(title.startsWith(`ltms-reader  Session ${want}  `), `the title: ${JSON.stringify(title)}, its prefix the CLI's (${units(want)})`);
+  } finally { app.dispose(); source.dispose?.(); }
 });
