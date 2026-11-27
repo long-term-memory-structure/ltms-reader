@@ -195,6 +195,18 @@ function capped(turns) {
   return turns;
 }
 
+// One uncut session view per parse, the last one asked for (it depends on the name too, for the prefix), as
+// recordIndexAt keeps a line map per parse: a host reads a long turn a page at a time, each page a turnItems of the
+// same parse, and each page built the uncut view of the whole transcript again. It goes with its parse.
+const uncutViews = new WeakMap();
+function uncutView(t, name) {
+  const kept = uncutViews.get(t);
+  if (kept?.name === name) return kept.view;
+  const view = sessionView(t, { name, caps: false });
+  uncutViews.set(t, { name, view });
+  return view;
+}
+
 /** The items of one turn, for a turn whose items the session view cut, at most CAPS.oneTurn of them, and how many the
  *  turn holds (total); null when there is no such turn. Asked without a start, its first items, as before a start was
  *  taken: { items, total }. Asked from the from-th item (the first is 0; a whole number, which the caller checks), the
@@ -203,9 +215,10 @@ function capped(turns) {
  *  end: no items, and more 0). Each answer is of the parse it is asked of: the reading process gives each of its
  *  answers from a start the reading it came from (reading: the file's size, mtime and inode as read), and a host starts
  *  again from 0 where a page's reading is not the first page's, for the turn may have changed between them (rewound, or
- *  gone on), whatever its total says. */
+ *  gone on), whatever its total says. The items are those of the uncut session view kept for the parse (uncutView): a
+ *  caller does not change them. */
 export function turnItems(input, { name, ta, from }) {
-  const turn = sessionView(input, { name, caps: false }).turns.find((t) => t.ta === ta);
+  const turn = (typeof input === 'string' ? sessionView(input, { name, caps: false }) : uncutView(input, name)).turns.find((t) => t.ta === ta);
   if (!turn) return null;
   const total = turn.items.length;
   if (from === undefined) return { items: turn.items.slice(0, CAPS.oneTurn), total };
