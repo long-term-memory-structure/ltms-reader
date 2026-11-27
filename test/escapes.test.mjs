@@ -231,7 +231,8 @@ test("N5: the command's process gone (its IPC channel closed), the terminal stil
 
 // R3 (S377, round 3): a shell with job control has taken the terminal back when the command's process is gone: the
 // screen's process writes the leave sequence and leaves the modes to the shell; if they are still the screen's raw
-// modes (a shell that sets none), Node's own exit puts back those this process started with.
+// modes (a shell that sets none), Node's own exit puts back those this process started with. Either way the leave
+// sequence comes before the end, SIGKILL or the exit (the stand-in's kill() and exit() return; its log has the order).
 for (const [what, now, end] of [
   ['the shell has set its own modes: they are left as they are; SIGKILL to itself', 'the shell\'s', { kills: [[4242, 'SIGKILL']], exits: [] }],
   ['the modes are still the screen\'s raw ones (a shell that sets none): Node\'s own exit puts back the modes it started with', 'raw', { kills: [], exits: [129] }],
@@ -248,6 +249,7 @@ for (const [what, now, end] of [
     assert.deepEqual(t.stdin.raw, [true], 'the modes not set here: the kernel refuses them to a background group, and they are the shell\'s');
     assert.ok(t.out().endsWith(LEAVE), 'the leave sequence written last');
     assert.equal(reads, 2, 'the modes read when the screen opened, and once after');
+    cameBefore(t, ['leave'], end.exits.length ? 'exit 129' : 'kill SIGKILL', `R3: ${what}`);
   });
 }
 
