@@ -350,8 +350,9 @@ its answer is the turn's items from there, with `from`, `more`, how many of the 
 `reading`, the file's size, mtime and inode as the reading process read it, so that a host reads a long turn to its end
 by asking from 0, then again from `from` plus the number of items it got, until `more` is 0, and starts again from 0
 where a page's `reading` is not the first page's: the file changed between them (the session rewound, or gone on), which
-the totals need not show. A request without `from` gets the answer it got before 0.1.3: the turn's first 2,000 items and
-how many it holds (`total`).
+the totals need not show. `reading` cannot show a change that keeps the file's size, mtime and inode: the reading
+process keys its parse by those three. A request without `from` gets the answer it got before 0.1.3: the turn's first
+2,000 items and how many it holds (`total`).
 
 ## License
 

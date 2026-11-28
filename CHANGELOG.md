@@ -15,20 +15,23 @@ figure here was measured at this release's code unless it names another commit (
   process read it (`{ size, mtimeMs, ino }`, `ino` a string), so that a host reads a turn to its end by asking from 0,
   then again from `from` plus the number of items it got, until `more` is 0 (asked from past the end: no items, and
   `more` 0), and starts again from 0 where a page's `reading` is not the first page's: the file changed between them,
-  the session rewound or gone on, which the totals need not show (a rewind can leave the turn as long as it was). A
-  `from` that is not a whole number of 0 or more is refused as a bad request that names the value given. A request
-  without `from` gets the answer it got before, `{ ta, items, total }` with the turn's first 2,000 items: the reading
-  process of 0.1.2 and of this release, asked the same 157 requests without it (the session and every turn of each of
-  ltms's 52 synthetic transcripts and of one turn of 4,007 tool calls), gave the same answers byte for byte (773,573
-  bytes), where the same comparison found 104 answers differing in a copy changed on purpose to read a missing `from` as
-  0. `turnItems` (`src/view.mjs`) takes the start the same way (without one, `{ items, total }` as before), and so does
-  the engine's `turn(project, file, ta, from)`. `turnItems` now keeps, for each parse, the uncut session view of the
-  name it was last asked of, so that the pages of a turn after the first, asked of the same parse under the same name,
-  no longer build the uncut view of the whole transcript again: on a turn of 4,100 calls, read through the reading
-  process after one request without `from`, each page took 0.7 to 6.6 ms, where it took 17.4 to 40.9 ms (at d2093d9,
-  before the view was kept), and no view was built for the pages, where one was built for each; the view goes with its
-  parse (there, 1.7 MiB of heap beside the parse's 8.8 MiB). The terminal reader is not affected: its screens build
-  their views uncut and show every item of a turn.
+  the session rewound or gone on, which the totals need not show (a rewind can leave the turn as long as it was).
+  `reading` cannot show a change that keeps the file's size, mtime and inode: the reading process keys its parse by
+  those three, as 0.1.2's did, and answers from the parse it holds (a file rewritten in place as long as before, its
+  mtime set back: the old text, with the same `reading`, where a fresh process gives the new text). A `from` that is not
+  a whole number of 0 or more is refused as a bad request that names the value given, as JSON writes the value read
+  (`1e400`, read as Infinity, is named `null`). A request without `from` gets the answer it got before,
+  `{ ta, items, total }` with the turn's first 2,000 items: the reading process of 0.1.2 and of this release, asked the
+  same 157 requests without it (the session and every turn of each of ltms's 52 synthetic transcripts and of one turn of
+  4,007 tool calls), gave the same answers byte for byte (773,573 bytes), where the same comparison found 104 answers
+  differing in a copy changed on purpose to read a missing `from` as 0. `turnItems` (`src/view.mjs`) takes the start the
+  same way (without one, `{ items, total }` as before), and so does the engine's `turn(project, file, ta, from)`.
+  `turnItems` now keeps, for each parse, the uncut session view of the name it was last asked of, so that the pages of a
+  turn after the first, asked of the same parse under the same name, no longer build the uncut view of the whole
+  transcript again: on a turn of 4,100 calls, read through the reading process after one request without `from`, each
+  page took 0.7 to 6.6 ms, where it took 17.4 to 40.9 ms (at d2093d9, before the view was kept), and no view was built
+  for the pages, where one was built for each; the view goes with its parse (there, 1.7 MiB of heap beside the parse's
+  8.8 MiB). The terminal reader is not affected: its screens build their views uncut and show every item of a turn.
 - **The address prefix of a name with a character outside the Basic Multilingual Plane.** ltms 0.3.1, which the
   dependency range `^0.3.0` installs, makes a transcript's address prefix from its file name's first 8 characters
   counted in code points (for an agent's, `agent-` and the 8 after it), and exports that rule as `addressPrefix`; this
