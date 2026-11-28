@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.2 (not yet released)
+## 0.1.2 (2026-11-28)
 
 Comments, documents and two tests: no code changed. Every `.mjs` file of `src/` and `bin/` holds 0.1.1's code, token for
 token (the first entry), so what 0.1.1's notes say was measured at its code holds at this release's, and so do its Known
