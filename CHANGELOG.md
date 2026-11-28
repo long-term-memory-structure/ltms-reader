@@ -58,31 +58,38 @@ figure here was measured at this release's code unless it names another commit (
   x 60). Not changed: an address is typed (`:`) and looked up only with a prefix of ASCII letters, digits, `.`, `_` and
   `-`, so a transcript whose prefix holds any other character, one past U+FFFF or a letter outside ASCII, is not opened
   by its address, as before (`abcdefg` and an emoji, then `:L2`, is not an address there).
-- Tests: 446 → 466 (runs pending). Twenty are new: nine for the turn's start (`test/turn-items.test.mjs`) and eleven for
-  the prefix (`test/address-prefix.test.mjs`). Of the 446, the two of `test/escapes.test.mjs` in which the command's
-  process is gone and a shell has taken the terminal back now also check that the leave sequence comes before SIGKILL,
-  and before Node's own exit, as the test of the terminal still this process group's checks it; no other changed.
-  Sixteen of the new ones fail on 0.1.2's code (78e2090, with the two new test files), each on the defect it is for:
-  asked from 2,000, `turnItems`, the reading process and the engine each gave the turn's first 2,000 items again, a
-  `from` of -1 was answered, an answer from a start said no reading, and each page built the uncut view again; the
-  prefix of a name of `abcdefg` and an emoji was 8 UTF-16 units, the emoji's first alone, and neither the session view's
-  prefix, a record's view's address, the terminal's prefix nor the session's title was the one `ltms skeleton` prints.
-  The other four pass on 0.1.2's code and on this release's: the long turn as built, `turnItems` and the turn request
-  without a start, and the plain names' prefixes, none of which changed. With ltms 0.3.0 in place of 0.3.1 the whole
-  suite passes, but for the two prefix tests that need 0.3.1's `addressPrefix` (the known answers past U+FFFF, and the
-  corpus compared with it), which are skipped, saying why: 466 tests, 464 passed, 2 skipped (Node 24.18.0). Each change
-  was also checked on copies of this release's code changed on purpose, the whole suite run on each (Node 24.18.0, ltms
-  0.3.1) after it ran with no failure on the unchanged copy: the items taken from the turn's start whatever `from` says
-  (4 tests fail), `more` counted without `from` (4), a negative `from` let through (1), the engine leaving `from` out
-  (1); `reading` left out (2), given without `from` too (2), its size wrong, its mtime left out or its inode a number (1
-  each), another parse's (1), never recorded (2); the uncut view kept whatever the name (1), never kept (1), one for
-  every parse alike (2), kept for a transcript given as text, which cannot key it (1), kept cut (8); the installed
-  ltms's rule not taken, in two ways (10 each); 0.3.0's rule at a record's view's address (3), and at the session's
-  title (1); and, where a shell has taken the terminal back, SIGKILL or Node's exit before the leave sequence (1 each).
-  One such copy passes the whole suite: 0.3.0's rule with an agent's id cut at 7, which is not reached with ltms 0.3.1
-  installed; with ltms 0.3.0 in its place, the suite finds it (11 tests fail), and so does the comparison with
-  `ltms skeleton` above, on the 4 agents' names of the 12; with ltms 0.3.0, the suite also finds 0.3.0's rule cut at 9
-  units (149 tests fail).
+- Tests: 446 → 466, run on 2026-11-28 at this release's code (Node 26.13.1: 466 passing; Node 24.18.0, on a second
+  machine: 466 passing; Node 24.22.3, 22.23.3 and 20.20.2 in docker: 458 passing, 0 failing, 8 skipped, as their images
+  have no GNU FriBidi, no python3, which the five tests of FriBidi's library run, and no Electron; each line the same
+  under `NODE_OPTIONS=--max-old-space-size=100` and `=500`, but Node 20.20.2 under `=100`, where the process of the
+  record view's tests was ended by SIGABRT in some runs, Node's heap running out in its test of a record nested 990
+  deep, the tests before it passing: in 3 of 5 runs of the whole suite and 5 of 20 runs of that file alone; 0.1.2's
+  Tests line has one earlier set of such runs and 0.1.1's three). Twenty are new: nine for the turn's start
+  (`test/turn-items.test.mjs`) and eleven for the prefix (`test/address-prefix.test.mjs`). Of the 446, the two of
+  `test/escapes.test.mjs` in which the command's process is gone and a shell has taken the terminal back now also check
+  that the leave sequence comes before SIGKILL, and before Node's own exit, as the test of the terminal still this
+  process group's checks it; no other changed. Sixteen of the new ones fail on 0.1.2's code (78e2090, with the two new
+  test files), each on the defect it is for: asked from 2,000, `turnItems`, the reading process and the engine each gave
+  the turn's first 2,000 items again, a `from` of -1 was answered, an answer from a start said no reading, and each page
+  built the uncut view again; the prefix of a name of `abcdefg` and an emoji was 8 UTF-16 units, the emoji's first
+  alone, and neither the session view's prefix, a record's view's address, the terminal's prefix nor the session's title
+  was the one `ltms skeleton` prints. The other four pass on 0.1.2's code and on this release's: the long turn as built,
+  `turnItems` and the turn request without a start, and the plain names' prefixes, none of which changed. With ltms
+  0.3.0 in place of 0.3.1 the whole suite passes, but for the two prefix tests that need 0.3.1's `addressPrefix` (the
+  known answers past U+FFFF, and the corpus compared with it), which are skipped, saying why: 466 tests, 464 passed, 2
+  skipped (Node 24.18.0). Each change was also checked on copies of this release's code changed on purpose, the whole
+  suite run on each (Node 24.18.0, ltms 0.3.1) after it ran with no failure on the unchanged copy: the items taken from
+  the turn's start whatever `from` says (4 tests fail), `more` counted without `from` (4), a negative `from` let through
+  (1), the engine leaving `from` out (1); `reading` left out (2), given without `from` too (2), its size wrong, its
+  mtime left out or its inode a number (1 each), another parse's (1), never recorded (2); the uncut view kept whatever
+  the name (1), never kept (1), one for every parse alike (2), kept for a transcript given as text, which cannot key it
+  (1), kept cut (8); the installed ltms's rule not taken, in two ways (10 each); 0.3.0's rule at a record's view's
+  address (3), and at the session's title (1); and, where a shell has taken the terminal back, SIGKILL or Node's exit
+  before the leave sequence (1 each). One such copy passes the whole suite: 0.3.0's rule with an agent's id cut at 7,
+  which is not reached with ltms 0.3.1 installed; with ltms 0.3.0 in its place, the suite finds it (11 tests fail), and
+  so does the comparison with `ltms skeleton` above, on the 4 agents' names of the 12; with ltms 0.3.0, the suite also
+  finds 0.3.0's rule cut at 9 units (149 tests fail). Not run at this release's code: the runs by which 0.1.1's Tests
+  line says what that abort needs, and those in which the record opened under `=114`.
 
 ## 0.1.2 (2026-11-28)
 
