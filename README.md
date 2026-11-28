@@ -38,10 +38,13 @@ installing `ltms-reader` does not put `ltms` on the PATH, `npm install -g long-t
 | Open | `:` and an address, as ltms prints it: `<prefix>:L<line>` opens that record (above the turn that lists it as a row; a record no turn lists, as a thinking block, above its session), `<prefix>:T<turn>` that turn | the address rule |
 
 A row's address is at the start of the row (Search's lines of coverage and of more turns have none), whole where the row
-is wide enough for it (at 20 columns an agent's is cut with …), and the selected row's is on the last line: a session's
-prefix (the first 8 characters of its file's name; `agent-` and 8 for an agent's), a turn's id (`1a2b3c4d:T003`), a
-record's line (`1a2b3c4d:L120`). Search covers the project on screen, or every project from Projects. An agent's
-transcript is opened by its address, or from a search.
+is wide enough for it and it takes 26 columns or fewer (at 20 columns an agent's is cut with …; a wider one is cut so at
+any width: an agent's whose 8 characters after `agent-` are all wide ones, CJK or, with ltms 0.3.1, emoji, takes 27 as a
+turn's id, and a name shown with escapes can take more), and the selected row's is on the last line: a session's prefix
+(the first 8 characters of its file's name, counted as the installed ltms counts them, with ltms 0.3.1 a character past
+U+FFFF as one; `agent-` and 8 for an agent's), a turn's id (`1a2b3c4d:T003`), a record's line (`1a2b3c4d:L120`). Search
+covers the project on screen, or every project from Projects. An agent's transcript is opened by its address, or from a
+search.
 
 It draws from 20 columns and 5 rows. The last line is always the status line (the selected row's address, then `? keys`
 and `q quits` as far as they fit: `q quits` is cut on a screen narrower than the address and 18 columns more), or a
@@ -278,6 +281,10 @@ out and asks before it pastes a control character, Ctrl-C among them, and the xt
   and 28 for ASCII), so the reader walks a long line 256 units at a time. Measured on the record of 4,000,000 characters
   above, at 80 columns: its lines counted in 3.6 to 3.9 s on Node 20.20.2, against 1.15 to 1.23 s on Node 26.13.1 (a
   record of the same size in ASCII: 15 to 16 and 16 to 20 ms).
+- An address is opened (`:`) only with a prefix of ASCII letters, digits, `.`, `_` and `-`, as a session's id and an
+  agent's are. A transcript whose file name holds any other character among its first 8 (after `agent-`, for an
+  agent's), a letter outside ASCII or a character past U+FFFF, has a prefix that `:` does not take for an address, so it
+  is not opened by its address (as in 0.1.2).
 
 Exit status: 0 after `q`; 130 after Ctrl-C or SIGINT; 129 after SIGHUP; 143 after SIGTERM; 1 after an internal error;
 2 when it is refused before the screen opens (not a terminal, a usage error, a path that is not a folder or a `.jsonl`);
@@ -294,29 +301,34 @@ npm test
 `npm test` runs `node --test test/*.test.mjs`, the pattern expanded by the shell, which runs the test files on Node 20,
 22, 24 and 26 alike. Given the folder `test/` instead, Node 20 runs every module under it as a test, the fixtures too,
 and Node 22 and 24 run none: they take the folder for a module, and fail. The whole suite was run on five Node lines on
-2026-11-27, at this release's code, by default with no failure: Node 26.13.1, 446 tests, 446 passed (GNU FriBidi 1.0.18
-there, its command and its library); Node 24.18.0 on a second machine, 446 tests, 446 passed (GNU FriBidi 1.0.18 there
-too); Node 24.22.3, 22.23.3 and 20.20.2 in docker (the images node:24-slim, node:22-slim and node:20-slim, as a user who
-is not root), 446 tests each, 438 passed and 8 skipped, as there is no GNU FriBidi, no python3 (which the five tests of
+2026-11-27, at 0.1.2's code, by default with no failure: Node 26.13.1, 446 tests, 446 passed (GNU FriBidi 1.0.18 there,
+its command and its library); Node 24.18.0 on a second machine, 446 tests, 446 passed (GNU FriBidi 1.0.18 there too);
+Node 24.22.3, 22.23.3 and 20.20.2 in docker (the images node:24-slim, node:22-slim and node:20-slim, as a user who is
+not root), 446 tests each, 438 passed and 8 skipped, as there is no GNU FriBidi, no python3 (which the five tests of
 FriBidi's library run) and no Electron in them. Each with the pinned Unicode files named (`LTMS_READER_UCD`,
 `LTMS_READER_EAW`). So it was under `NODE_OPTIONS=--max-old-space-size=500` on each line, and under `=100` on each but
 Node 20 (where a test means no memory flag, it gives none, an empty `NODE_OPTIONS` or a process without it, instead of
 reading the environment's; and the test of a turn of 33,000 calls reads that turn in a process of its own, without
 `NODE_OPTIONS`): on Node 20 under `=100`, the process of the record view's tests was ended by SIGABRT in some runs: at
-this release's code, on 2026-11-27, in 0 of 5 runs of the whole suite and 8 of 20 of that file alone; on 2026-11-22, at
-the code of 345fb01 (0.1.1's but for `--help`'s parenthetical, with its test, and comments), in 2 of 5 and 9 of 20 in
-the runs for 0.1.1's release and in 3 of 5 and 6 of 20 in an independent re-check's, and at 3f8de47, 0.1.1's code, in 2
-of 5 and 5 of 20 in more runs for 0.1.1's release (Node's heap ran out in its test of a record nested 990 deep, a test
-that gives the record rule more memory than its process has, after the file's test of a paragraph of 200,000 paths:
-0.1.1's Tests line in the CHANGELOG). The tests run the session, turn and record views (as text and as JSON) at 80 x 24
-and 200 x 60 over ltms's own synthetic transcripts (`test/fixtures/ltms`) and the reader's
-(`test/fixtures/hebrew-english.jsonl`, `escapes.jsonl` and `channels.jsonl`, written by
-`node test/fixtures/make-fixtures.mjs`), Projects and Sessions at both sizes and Search at 80 x 24, compare what each
-row says with ltms's own commands, read every byte the reader writes for a transcript full of escape sequences, and run
-it end to end in a pseudo-terminal (`script`, on Linux). `LTMS_READER_FIXTURES=<folder>` adds every `.jsonl` under a
-folder to the views' test (the core's own `test/fixtures`, say). The width table's regeneration is checked when
-`LTMS_READER_EAW` names the pinned `EastAsianWidth.txt`; the bidirectional table's regeneration, and Unicode's
-conformance test of the algorithm (`test/bidi.test.mjs`, which reports how many cases passed and failed), when
+0.1.2's code, on 2026-11-27, in 0 of 5 runs of the whole suite and 8 of 20 of that file alone; on 2026-11-22, at the
+code of 345fb01 (0.1.1's but for `--help`'s parenthetical, with its test, and comments), in 2 of 5 and 9 of 20 in the
+runs for 0.1.1's release and in 3 of 5 and 6 of 20 in an independent re-check's, and at 3f8de47, 0.1.1's code, in 2 of 5
+and 5 of 20 in more runs for 0.1.1's release (Node's heap ran out in its test of a record nested 990 deep, a test that
+gives the record rule more memory than its process has, after the file's test of a paragraph of 200,000 paths: 0.1.1's
+Tests line in the CHANGELOG). At this release's code, with its 20 new tests (`test/turn-items.test.mjs` and
+`test/address-prefix.test.mjs`) and the order the two tests of `test/escapes.test.mjs` in which a shell has taken the
+terminal back now check, the whole suite was run on two of those lines, on 2026-11-27, with no failure: Node 26.13.1,
+466 tests, 466 passed; Node 24.18.0 on a second machine, 466 tests, 466 passed, and there with ltms 0.3.0 installed in
+place of 0.3.1 (the range `^0.3.0` admits it), 466 tests, 464 passed and 2 skipped, the two prefix tests that need
+0.3.1's `addressPrefix`, which say so. The docker lines and the runs under a heap limit were not run at that code. The
+tests run the session, turn and record views (as text and as JSON) at 80 x 24 and 200 x 60 over ltms's own synthetic
+transcripts (`test/fixtures/ltms`) and the reader's (`test/fixtures/hebrew-english.jsonl`, `escapes.jsonl` and
+`channels.jsonl`, written by `node test/fixtures/make-fixtures.mjs`), Projects and Sessions at both sizes and Search at
+80 x 24, compare what each row says with ltms's own commands, read every byte the reader writes for a transcript full of
+escape sequences, and run it end to end in a pseudo-terminal (`script`, on Linux). `LTMS_READER_FIXTURES=<folder>` adds
+every `.jsonl` under a folder to the views' test (the core's own `test/fixtures`, say). The width table's regeneration
+is checked when `LTMS_READER_EAW` names the pinned `EastAsianWidth.txt`; the bidirectional table's regeneration, and
+Unicode's conformance test of the algorithm (`test/bidi.test.mjs`, which reports how many cases passed and failed), when
 `LTMS_READER_UCD` names a folder holding the pinned files (`scripts/bidi-table.mjs` names each with its sha256); GNU
 FriBidi's layout of the right-to-left page and fixtures is compared with the reader's where `fribidi` is on the PATH (or
 `LTMS_READER_FRIBIDI` names it); and each line of paragraphs wrapped into lines (the fixtures', and random ones) with
@@ -337,7 +349,14 @@ LTMS_READER_EAW=EastAsianWidth.txt LTMS_READER_UCD=ucd npm test
 ```
 
 `src/view.mjs`, `src/layout.mjs`, `src/engine.mjs`, `src/lines.mjs` and `src/helper.mjs` are the view layer the LTMS
-Reader extension for VS Code shares: it takes them from this package.
+Reader extension for VS Code shares: it takes them from this package. Its reading process (`src/helper.mjs`) gives a
+turn's items at most 2,000 at a time: a request for a turn may name `from`, the item to start at (the first is 0), and
+its answer is the turn's items from there, with `from`, `more`, how many of the turn's items come after them, and
+`reading`, the file's size, mtime and inode as the reading process read it, so that a host reads a long turn to its end
+by asking from 0, then again from `from` plus the number of items it got, until `more` is 0, and starts again from 0
+where a page's `reading` is not the first page's: the file changed between them (the session rewound, or gone on), which
+the totals need not show. A request without `from` gets the answer it got before 0.1.3: the turn's first 2,000 items and
+how many it holds (`total`).
 
 ## License
 

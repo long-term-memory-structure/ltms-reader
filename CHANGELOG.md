@@ -1,5 +1,91 @@
 # Changelog
 
+## 0.1.3 (not yet released)
+
+Two changes to the view layer that the LTMS Reader extension for VS Code shares (`src/view.mjs`, `src/helper.mjs`,
+`src/engine.mjs`), each with its tests. No other file of `src/` or `bin/` changed: the terminal screens' code is as it
+was, and of their tests only the two in which a shell has taken the terminal back check one thing more (below). Every
+figure here was measured at this release's code unless it names another commit (0.1.2's code is 78e2090's).
+
+- **A turn's items past its first 2,000.** A host of the reading process (the extension) that asked for a turn's items
+  got the turn's first 2,000 and how many it holds, and could not ask for the rest: asked again, it got the same 2,000,
+  although the comment above `CAPS` said that the rest comes when the reader asks for it. The turn request now takes
+  `from`, the item to start at (the first is 0). Its answer is the turn's items from there, at most 2,000, with `from`,
+  `more`, how many of the turn's items come after them, and `reading`, the file's size, mtime and inode as the reading
+  process read it (`{ size, mtimeMs, ino }`, `ino` a string), so that a host reads a turn to its end by asking from 0,
+  then again from `from` plus the number of items it got, until `more` is 0 (asked from past the end: no items, and
+  `more` 0), and starts again from 0 where a page's `reading` is not the first page's: the file changed between them,
+  the session rewound or gone on, which the totals need not show (a rewind can leave the turn as long as it was). A
+  `from` that is not a whole number of 0 or more is refused as a bad request that names the value given. A request
+  without `from` gets the answer it got before, `{ ta, items, total }` with the turn's first 2,000 items: the reading
+  process of 0.1.2 and of this release, asked the same 157 requests without it (the session and every turn of each of
+  ltms's 52 synthetic transcripts and of one turn of 4,007 tool calls), gave the same answers byte for byte (773,573
+  bytes), where the same comparison found 104 answers differing in a copy changed on purpose to read a missing `from` as
+  0. `turnItems` (`src/view.mjs`) takes the start the same way (without one, `{ items, total }` as before), and so does
+  the engine's `turn(project, file, ta, from)`. `turnItems` now keeps, for each parse, the uncut session view of the
+  name it was last asked of, so that the pages of a turn after the first, asked of the same parse under the same name,
+  no longer build the uncut view of the whole transcript again: on a turn of 4,100 calls, read through the reading
+  process after one request without `from`, each page took 0.7 to 6.6 ms, where it took 17.4 to 40.9 ms (at d2093d9,
+  before the view was kept), and no view was built for the pages, where one was built for each; the view goes with its
+  parse (there, 1.7 MiB of heap beside the parse's 8.8 MiB). The terminal reader is not affected: its screens build
+  their views uncut and show every item of a turn.
+- **The address prefix of a name with a character outside the Basic Multilingual Plane.** ltms 0.3.1, which the
+  dependency range `^0.3.0` installs, makes a transcript's address prefix from its file name's first 8 characters
+  counted in code points (for an agent's, `agent-` and the 8 after it), and exports that rule as `addressPrefix`; this
+  package took 8 UTF-16 code units, ltms 0.3.0's rule. The two differed exactly for a name with a character past U+FFFF
+  among its first 8 (after `agent-`, for an agent's) that is longer than 8 UTF-16 units there; a name of 8 units or
+  fewer there is whole under both rules, so that one of an emoji and `.jsonl`, or of `agent-` and those, kept its
+  prefix. Where they differed, the reader's turn ids and addresses held the first 8 units there: 4 to 7 whole characters
+  where ltms's have 8 (7 where one such character is among the first 8, 4 where seven or eight are), and, where such a
+  character began at the 8th unit, its first unit alone after them (a name of `abcdefg` and an emoji gave `abcdefg` and
+  a lone surrogate). Over 54,764 generated names, checked against ltms 0.3.1's own `addressPrefix`, the rules differ on
+  exactly those; on the 42,219 of them a file can have (no lone surrogate), the old prefix held 4 to 7 whole characters
+  so. The failed calls of such a transcript got no error class, which the reader takes from `ltms skeleton` by turn id
+  and address (ltms's demo transcript under such a name: 0 of its 5 failed calls at 78e2090; now 5 of 5), and a search
+  hit in it did not open its turn: the search's turn id is ltms's, no turn of the reader's had it, and the reader said
+  the hit's turn "is not a turn of" the file (the demo transcript under two such names: none of their 4 hits opened at
+  78e2090; now all 4 do). The prefix is now the installed ltms's own `addressPrefix` where ltms exports one, and
+  otherwise (ltms 0.3.0, which the range still admits) that ltms's own rule, as before: either way, the prefix the
+  installed ltms prints, in the terminal's screens, the session and record views, the reading process and the engine's
+  lookup by prefix. A name whose first 8 characters (after `agent-`) are all in the Basic Multilingual Plane, as a
+  session's id and an agent's are, keeps its prefix unit for unit. Measured against ltms's own `skeleton`, on a
+  transcript copied under each of 12 names, 7 of them with a character past U+FFFF among their first 8: with ltms 0.3.1,
+  the prefix, the turn ids and the turns' addresses agree for all 12 (with 0.1.2's code, for 5); with ltms 0.3.0 (its
+  tarball from the registry, in place of 0.3.1), for all 12, as with 0.1.2's code. In the lists, whose columns of
+  addresses are at most 26 columns wide, as before (`src/views.mjs`), such a prefix now takes more columns, and can be
+  cut with …: a turn id of `agent-` and 8 emoji takes 27 (in 0.1.2, its prefix holding 4 of them, 19), as one of
+  `agent-` and 8 CJK characters already did; the last line shows the selected row's address whole (both measured at 200
+  x 60). Not changed: an address is typed (`:`) and looked up only with a prefix of ASCII letters, digits, `.`, `_` and
+  `-`, so a transcript whose prefix holds any other character, one past U+FFFF or a letter outside ASCII, is not opened
+  by its address, as before (`abcdefg` and an emoji, then `:L2`, is not an address there).
+- Tests: 446 → 466. Twenty are new: nine for the turn's start (`test/turn-items.test.mjs`) and eleven for the prefix
+  (`test/address-prefix.test.mjs`). Of the 446, the two of `test/escapes.test.mjs` in which the command's process is
+  gone and a shell has taken the terminal back now also check that the leave sequence comes before SIGKILL, and before
+  Node's own exit, as the test of the terminal still this process group's checks it; no other changed. Sixteen of the
+  new ones fail on 0.1.2's code (78e2090, with the two new test files), each on the defect it is for: asked from 2,000,
+  `turnItems`, the reading process and the engine each gave the turn's first 2,000 items again, a `from` of -1 was
+  answered, an answer from a start said no reading, and each page built the uncut view again; the prefix of a name of
+  `abcdefg` and an emoji was 8 UTF-16 units, the emoji's first alone, and neither the session view's prefix, a record's
+  view's address, the terminal's prefix nor the session's title was the one `ltms skeleton` prints. The other four pass
+  on 0.1.2's code and on this release's: the long turn as built, `turnItems` and the turn request without a start, and
+  the plain names' prefixes, none of which changed. With ltms 0.3.0 in place of 0.3.1 the whole suite passes, but for
+  the two prefix tests that need 0.3.1's `addressPrefix` (the known answers past U+FFFF, and the corpus compared with
+  it), which are skipped, saying why: 466 tests, 464 passed, 2 skipped (Node 24.18.0). Each change was also checked on
+  copies of this release's code changed on purpose, the whole suite run on each (Node 24.18.0, ltms 0.3.1) after it ran
+  with no failure on the unchanged copy: the items taken from the turn's start whatever `from` says (4 tests fail),
+  `more` counted without `from` (4), a negative `from` let through (1), the engine leaving `from` out (1); `reading`
+  left out (2), given without `from` too (2), its size wrong, its mtime left out or its inode a number (1 each), another
+  parse's (1), never recorded (2); the uncut view kept whatever the name (1), never kept (1), one for every parse alike
+  (2), kept for a transcript given as text, which cannot key it (1), kept cut (8); the installed ltms's rule not taken,
+  in two ways (10 each); 0.3.0's rule at a record's view's address (3), and at the session's title (1); and, where a
+  shell has taken the terminal back, SIGKILL or Node's exit before the leave sequence (1 each). One such copy passes the
+  whole suite: 0.3.0's rule with an agent's id cut at 7, which is not reached with ltms 0.3.1 installed; with ltms 0.3.0
+  in its place, the suite finds it (11 tests fail), and so does the comparison with `ltms skeleton` above, on the 4
+  agents' names of the 12; with ltms 0.3.0, the suite also finds 0.3.0's rule cut at 9 units (149 tests fail). The whole
+  suite at this release's code, on 2026-11-27, with the pinned Unicode files named: Node 26.13.1, 466 tests, 466 passed;
+  Node 24.18.0 on a second machine, 466 tests, 466 passed. The three Node lines in docker and the runs under a heap
+  limit that 0.1.2's notes give were not run at this code.
+
 ## 0.1.2 (2026-11-28)
 
 Comments, documents and two tests: no code changed. Every `.mjs` file of `src/` and `bin/` holds 0.1.1's code, token for
