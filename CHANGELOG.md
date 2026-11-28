@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.3 (not yet released)
+## 0.1.3 (2026-11-29)
 
 Two changes to the view layer that the LTMS Reader extension for VS Code shares (`src/view.mjs`, `src/helper.mjs`,
 `src/engine.mjs`), each with its tests. No other file of `src/` or `bin/` changed: the terminal screens' code is as it
@@ -19,7 +19,7 @@ figure here was measured at this release's code unless it names another commit (
   `reading` cannot show a change that keeps the file's size, mtime and inode: the reading process keys its parse by
   those three, as 0.1.2's did, and answers from the parse it holds (a file rewritten in place as long as before, its
   mtime set back: the old text, with the same `reading`, where a fresh process gives the new text). A `from` that is not
-  a whole number of 0 or more is refused as a bad request that names the value given, as JSON writes the value read
+  a safe whole number of 0 or more is refused as a bad request that names the value given, as JSON writes the value read
   (`1e400`, read as Infinity, is named `null`). A request without `from` gets the answer it got before,
   `{ ta, items, total }` with the turn's first 2,000 items: the reading process of 0.1.2 and of this release, asked the
   same 157 requests without it (the session and every turn of each of ltms's 52 synthetic transcripts and of one turn of
