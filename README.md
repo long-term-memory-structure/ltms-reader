@@ -316,19 +316,15 @@ runs for 0.1.1's release and in 3 of 5 and 6 of 20 in an independent re-check's,
 and 5 of 20 in more runs for 0.1.1's release (Node's heap ran out in its test of a record nested 990 deep, a test that
 gives the record rule more memory than its process has, after the file's test of a paragraph of 200,000 paths: 0.1.1's
 Tests line in the CHANGELOG). At this release's code, with its 20 new tests (`test/turn-items.test.mjs` and
-`test/address-prefix.test.mjs`) and the order the two tests of `test/escapes.test.mjs` in which a shell has taken the
-terminal back now check, the whole suite was run on two of those lines, on 2026-11-27, with no failure: Node 26.13.1,
-466 tests, 466 passed; Node 24.18.0 on a second machine, 466 tests, 466 passed, and there with ltms 0.3.0 installed in
-place of 0.3.1 (the range `^0.3.0` admits it), 466 tests, 464 passed and 2 skipped, the two prefix tests that need
-0.3.1's `addressPrefix`, which say so. The docker lines and the runs under a heap limit were not run at that code. The
-tests run the session, turn and record views (as text and as JSON) at 80 x 24 and 200 x 60 over ltms's own synthetic
-transcripts (`test/fixtures/ltms`) and the reader's (`test/fixtures/hebrew-english.jsonl`, `escapes.jsonl` and
-`channels.jsonl`, written by `node test/fixtures/make-fixtures.mjs`), Projects and Sessions at both sizes and Search at
-80 x 24, compare what each row says with ltms's own commands, read every byte the reader writes for a transcript full of
-escape sequences, and run it end to end in a pseudo-terminal (`script`, on Linux). `LTMS_READER_FIXTURES=<folder>` adds
-every `.jsonl` under a folder to the views' test (the core's own `test/fixtures`, say). The width table's regeneration
-is checked when `LTMS_READER_EAW` names the pinned `EastAsianWidth.txt`; the bidirectional table's regeneration, and
-Unicode's conformance test of the algorithm (`test/bidi.test.mjs`, which reports how many cases passed and failed), when
+`test/address-prefix.test.mjs`): 466 tests (runs pending). The tests run the session, turn and record views (as text and
+as JSON) at 80 x 24 and 200 x 60 over ltms's own synthetic transcripts (`test/fixtures/ltms`) and the reader's
+(`test/fixtures/hebrew-english.jsonl`, `escapes.jsonl` and `channels.jsonl`, written by
+`node test/fixtures/make-fixtures.mjs`), Projects and Sessions at both sizes and Search at 80 x 24, compare what each
+row says with ltms's own commands, read every byte the reader writes for a transcript full of escape sequences, and run
+it end to end in a pseudo-terminal (`script`, on Linux). `LTMS_READER_FIXTURES=<folder>` adds every `.jsonl` under a
+folder to the views' test (the core's own `test/fixtures`, say). The width table's regeneration is checked when
+`LTMS_READER_EAW` names the pinned `EastAsianWidth.txt`; the bidirectional table's regeneration, and Unicode's
+conformance test of the algorithm (`test/bidi.test.mjs`, which reports how many cases passed and failed), when
 `LTMS_READER_UCD` names a folder holding the pinned files (`scripts/bidi-table.mjs` names each with its sha256); GNU
 FriBidi's layout of the right-to-left page and fixtures is compared with the reader's where `fribidi` is on the PATH (or
 `LTMS_READER_FRIBIDI` names it); and each line of paragraphs wrapped into lines (the fixtures', and random ones) with
