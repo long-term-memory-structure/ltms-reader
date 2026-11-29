@@ -193,3 +193,42 @@ test('a transcript or a folder name holding U+2028 or U+2029 is read whole, by t
   assert.equal(s.coverage.hits.turns, 1);
   assert.deepEqual(s.files.map((f) => f.project), [proj]);
 });
+
+// A runtime standing for ltms's search: it prints the given lines and exits 0; any other command (the reading process)
+// runs as before.
+function printing(name, lines) {
+  const out = path.join(root, '..', `${name}-${process.pid}.out`), sh = path.join(root, '..', `${name}-${process.pid}.sh`);
+  writeFileSync(out, `${lines.join('\n')}\n`);
+  writeFileSync(sh, `#!/bin/sh\nif [ "$2" = search ]; then cat ${JSON.stringify(out)}; exit 0; fi\nexec ${JSON.stringify(process.execPath)} "$@"\n`, { mode: 0o755 });
+  return { sh, clean: () => { rmSync(sh, { force: true }); rmSync(out, { force: true }); } };
+}
+
+test("search: ltms's lines as the engine reads them: an empty line is none, a line that is not JSON refuses the search, and a file outside the root or in no project is left out, the log saying so", async () => {
+  const real = engine.root, at = '2026-01-01T00:00:00.000Z';
+  const fileLine = (f, p) => JSON.stringify({ k: 'file', f, p: path.basename(p).slice(0, 8), path: p, last: at });
+  const hitLine = (f, p) => JSON.stringify({ k: 'hit', f, ta: `${path.basename(p).slice(0, 8)}:T001`, ch: 'typed', at: [] });
+  const inside = path.join(real, '-home-me-app', DEMO), outside = path.join(path.dirname(real), 'elsewhere.jsonl'), stray = path.join(real, 'stray.jsonl');
+  const lines = (between) => [JSON.stringify({ k: 'coverage', hits: { files: 3, turns: 3 }, shown: { skipped: 0, turns: 3 }, left: 0 }), between, fileLine(1, inside), hitLine(1, inside), fileLine(2, outside), hitLine(2, outside), fileLine(3, stray), hitLine(3, stray)];
+  for (const [what, between, ok] of [['an empty line', '', true], ['a line that is not JSON', 'not json', false]]) {
+    const fake = printing('lines', lines(between)), logged = [];
+    const e = new Engine({ root, runtime: fake.sh, env: childEnv(process.env), log: (m) => logged.push(m) });
+    try {
+      const s = e.searchFor({ project: null, q: 'npm test' });
+      if (!ok) { await assert.rejects(s, (x) => x instanceof Refusal && x.kind === 'bad-output' && /1 line\(s\) that are not JSON/.test(x.message), `${what}: refused`); continue; }
+      const r = await s;
+      assert.deepEqual([r.files.map((f) => [f.f, f.project, f.file]), r.hits.map((h) => [h.f, h.ta])], [[[1, '-home-me-app', DEMO]], [[1, '11111111:T001']]], `${what}: the file in a project alone, and its one turn`);
+      assert.deepEqual(logged, [outside, stray].map((p) => `search: a file outside the root was left out (${p})`), `${what}: the two left out, said`);
+    } finally { e.dispose(); fake.clean(); }
+  }
+});
+
+test('search: a line of ltms\'s that is JSON but not an object refuses the search; the search is not left unsettled', async () => {
+  const inside = path.join(engine.root, '-home-me-app', DEMO);
+  const fake = printing('null', [JSON.stringify({ k: 'coverage', hits: { files: 1, turns: 1 }, shown: { skipped: 0, turns: 1 }, left: 0 }), 'null', JSON.stringify({ k: 'file', f: 1, p: '11111111', path: inside, last: null }), JSON.stringify({ k: 'hit', f: 1, ta: '11111111:T001', ch: 'typed', at: [] })]);
+  const e = new Engine({ root, runtime: fake.sh, env: childEnv(process.env) });
+  let timer;
+  try {
+    const late = new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('the search did not settle in 20 s')), 20_000); });
+    await assert.rejects(Promise.race([e.searchFor({ project: '-home-me-app', q: 'npm test' }), late]), (x) => x instanceof Error && x.message !== 'the search did not settle in 20 s', 'refused, in time');
+  } finally { clearTimeout(timer); e.dispose(); fake.clean(); }
+});
