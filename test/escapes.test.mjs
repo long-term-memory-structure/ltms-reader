@@ -249,7 +249,7 @@ for (const [what, now, end] of [
     assert.deepEqual(t.stdin.raw, [true], 'the modes not set here: the kernel refuses them to a background group, and they are the shell\'s');
     assert.ok(t.out().endsWith(LEAVE), 'the leave sequence written last');
     assert.equal(reads, 2, 'the modes read when the screen opened, and once after');
-    cameBefore(t, ['leave'], end.exits.length ? 'exit 129' : 'kill SIGKILL', `R3: ${what}`);
+    cameBefore(t, ['leave'], end.exits.length ? 'exit 129' : 'kill SIGKILL', `the terminal taken back by a shell; ${what}`);
   });
 }
 
