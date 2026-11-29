@@ -302,41 +302,42 @@ npm test
 
 `npm test` runs `node --test test/*.test.mjs`, the pattern expanded by the shell, which runs the test files on Node 20,
 22, 24 and 26 alike. Given the folder `test/` instead, Node 20 runs every module under it as a test, the fixtures too,
-and Node 22 and 24 run none: they take the folder for a module, and fail. The whole suite was run on four Node lines on
+and Node 22 and 24 run none: they take the folder for a module, and fail. The whole suite was run on five Node lines on
 2026-11-29, at this release's code, by default with no failure: Node 26.13.1, 476 tests, 476 passed (GNU FriBidi 1.0.18
-there, its command and its library); on a second machine (runs pending); Node 24.22.3, 22.23.3 and 20.20.2 in docker
-(the images node:24-slim, node:22-slim and node:20-slim, as a user who is not root), 476 tests each, 468 passed and 8
-skipped, as there is no GNU FriBidi, no python3 (which the five tests of FriBidi's library run) and no Electron in them.
-Each with the pinned Unicode files named (`LTMS_READER_UCD`, `LTMS_READER_EAW`). So it was under
-`NODE_OPTIONS=--max-old-space-size=500` on each line, and under `=100` on each but Node 20 (where a test means no memory
-flag, it gives none, an empty `NODE_OPTIONS` or a process without it, instead of reading the environment's; and the test
-of a turn of 33,000 calls reads that turn in a process of its own, without `NODE_OPTIONS`): on Node 20 under `=100`, the
-process of the record view's tests was ended by SIGABRT in some runs: at this release's code, on 2026-11-29, in 0 of 5
-runs of the whole suite and 7 of 20 of that file alone; at 0.1.3's code, on 2026-11-28, in 3 of 5 and 5 of 20; at
-0.1.2's code, on 2026-11-27, in 0 of 5 and 8 of 20; on 2026-11-22, at the code of 345fb01 (0.1.1's but for `--help`'s
-parenthetical, with its test, and comments), in 2 of 5 and 9 of 20 in the runs for 0.1.1's release and in 3 of 5 and 6
-of 20 in an independent re-check's, and at 3f8de47, 0.1.1's code, in 2 of 5 and 5 of 20 in more runs for 0.1.1's release
-(Node's heap ran out in its test of a record nested 990 deep, a test that gives the record rule more memory than its
-process has, after the file's test of a paragraph of 200,000 paths: 0.1.1's Tests line in the CHANGELOG). The tests run
-the session, turn and record views (as text and as JSON) at 80 x 24 and 200 x 60 over ltms's own synthetic transcripts
-(`test/fixtures/ltms`) and the reader's (`test/fixtures/hebrew-english.jsonl`, `escapes.jsonl` and `channels.jsonl`,
-written by `node test/fixtures/make-fixtures.mjs`), Projects and Sessions at both sizes and Search at 80 x 24, compare
-what each row says with ltms's own commands, read every byte the reader writes for a transcript full of escape
-sequences, and run it end to end in a pseudo-terminal (`script`, on Linux). `LTMS_READER_FIXTURES=<folder>` adds every
-`.jsonl` under a folder to the views' test (the core's own `test/fixtures`, say). The width table's regeneration is
-checked when `LTMS_READER_EAW` names the pinned `EastAsianWidth.txt`; the bidirectional table's regeneration, and
-Unicode's conformance test of the algorithm (`test/bidi.test.mjs`, which reports how many cases passed and failed), when
-`LTMS_READER_UCD` names a folder holding the pinned files (`scripts/bidi-table.mjs` names each with its sha256); GNU
-FriBidi's layout of the right-to-left page and fixtures is compared with the reader's where `fribidi` is on the PATH (or
-`LTMS_READER_FRIBIDI` names it); and each line of paragraphs wrapped into lines (the fixtures', and random ones) with
-its library's, where `python3` can load `libfribidi` (`test/fribidi-lines.py`; `LTMS_READER_LIBFRIBIDI` names the
-library, `LTMS_READER_PYTHON` the Python); and its command with a left-to-right base (`fribidi --ltr`, standing for a
-terminal that lays each line out with one, as Konsole does at its default settings) over the reader's own rows whose
-first cluster is right to left, a pointed and an Arabic one among them. GNU FriBidi 1.0.18 lays some paragraphs out
-otherwise than UAX #9 (brackets next to a nonspacing mark): a line on which the reader and FriBidi's library differ is
-laid out by the tests' own reference of UAX #9 too (`test/uba-reference.mjs`, checked on `BidiCharacterTest.txt`, every
-case, and on `BidiTest.txt` when the folder holds it), and counts as FriBidi's difference, said and not failed, where
-FriBidi differs from the reference and the reader does not:
+there, its command and its library); Node 24.18.0 on a second machine, 476 tests, 476 passed (GNU FriBidi 1.0.18 there
+too); Node 24.22.3, 22.23.3 and 20.20.2 in docker (the images node:24-slim, node:22-slim and node:20-slim, as a user who
+is not root), 476 tests each, 468 passed and 8 skipped, as there is no GNU FriBidi, no python3 (which the five tests of
+FriBidi's library run) and no Electron in them. Each with the pinned Unicode files named (`LTMS_READER_UCD`,
+`LTMS_READER_EAW`). So it was under `NODE_OPTIONS=--max-old-space-size=500` on each line, and under `=100` on each but
+Node 20 (where a test means no memory flag, it gives none, an empty `NODE_OPTIONS` or a process without it, instead of
+reading the environment's; and the test of a turn of 33,000 calls reads that turn in a process of its own, without
+`NODE_OPTIONS`): on Node 20 under `=100`, the process of the record view's tests was ended by SIGABRT in some runs: at
+this release's code, on 2026-11-29, in 0 of 5 runs of the whole suite and 7 of 20 of that file alone; at 0.1.3's code,
+on 2026-11-28, in 3 of 5 and 5 of 20; at 0.1.2's code, on 2026-11-27, in 0 of 5 and 8 of 20; on 2026-11-22, at the code
+of 345fb01 (0.1.1's but for `--help`'s parenthetical, with its test, and comments), in 2 of 5 and 9 of 20 in the runs
+for 0.1.1's release and in 3 of 5 and 6 of 20 in an independent re-check's, and at 3f8de47, 0.1.1's code, in 2 of 5 and
+5 of 20 in more runs for 0.1.1's release (Node's heap ran out in its test of a record nested 990 deep, a test that gives
+the record rule more memory than its process has, after the file's test of a paragraph of 200,000 paths: 0.1.1's Tests
+line in the CHANGELOG). The tests run the session, turn and record views (as text and as JSON) at 80 x 24 and 200 x 60
+over ltms's own synthetic transcripts (`test/fixtures/ltms`) and the reader's (`test/fixtures/hebrew-english.jsonl`,
+`escapes.jsonl` and `channels.jsonl`, written by `node test/fixtures/make-fixtures.mjs`), Projects and Sessions at both
+sizes and Search at 80 x 24, compare what each row says with ltms's own commands, read every byte the reader writes for
+a transcript full of escape sequences, and run it end to end in a pseudo-terminal (`script`, on Linux).
+`LTMS_READER_FIXTURES=<folder>` adds every `.jsonl` under a folder to the views' test (the core's own `test/fixtures`,
+say). The width table's regeneration is checked when `LTMS_READER_EAW` names the pinned `EastAsianWidth.txt`; the
+bidirectional table's regeneration, and Unicode's conformance test of the algorithm (`test/bidi.test.mjs`, which reports
+how many cases passed and failed), when `LTMS_READER_UCD` names a folder holding the pinned files
+(`scripts/bidi-table.mjs` names each with its sha256); GNU FriBidi's layout of the right-to-left page and fixtures is
+compared with the reader's where `fribidi` is on the PATH (or `LTMS_READER_FRIBIDI` names it); and each line of
+paragraphs wrapped into lines (the fixtures', and random ones) with its library's, where `python3` can load `libfribidi`
+(`test/fribidi-lines.py`; `LTMS_READER_LIBFRIBIDI` names the library, `LTMS_READER_PYTHON` the Python); and its command
+with a left-to-right base (`fribidi --ltr`, standing for a terminal that lays each line out with one, as Konsole does at
+its default settings) over the reader's own rows whose first cluster is right to left, a pointed and an Arabic one among
+them. GNU FriBidi 1.0.18 lays some paragraphs out otherwise than UAX #9 (brackets next to a nonspacing mark): a line on
+which the reader and FriBidi's library differ is laid out by the tests' own reference of UAX #9 too
+(`test/uba-reference.mjs`, checked on `BidiCharacterTest.txt`, every case, and on `BidiTest.txt` when the folder holds
+it), and counts as FriBidi's difference, said and not failed, where FriBidi differs from the reference and the reader
+does not:
 
 ```sh
 curl -sS --fail -o EastAsianWidth.txt https://www.unicode.org/Public/17.0.0/ucd/EastAsianWidth.txt
