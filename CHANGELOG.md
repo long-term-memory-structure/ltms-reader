@@ -1,13 +1,16 @@
 # Changelog
 
-## 0.1.4 (not yet released)
+## 0.1.4 (2026-11-29)
 
 One change to the engine that the LTMS Reader extension for VS Code shares (`src/engine.mjs`): how a search folds
 identical copies of a transcript and counts the turns still to come, with the two places of the terminal's Search view
 that take what it gives (`src/app.mjs`, the row of more turns; `src/views.mjs`, the page's count of turns), and its
 tests. Besides it: a comment of `src/helper.mjs` made true, a test of the address prefix more, and one assertion
 message, in two tests, in plain words. Every figure here was measured at this release's code unless it names another
-commit (0.1.3's code is 895b381's).
+commit (0.1.3's code is 895b381's). For a host that reads the engine's search result: `coverage` is ltms's own coverage
+line, now for every matching turn; `shown` (the turns this page holds) and `more` are new: `more` is null when no turn
+is left, and otherwise gives where the next page starts (`skip`), how many turns it holds (`turns`) and how many turns
+are left without the repeats (`left`); a pager reads `more`.
 
 - **Identical copies across the pages of a search.** A page of a search is the turns from `skip`, at most `max`, of
   ltms's order (the newest file first, each file's turns together), so that a page boundary can fall between a
