@@ -5,9 +5,9 @@
 One change to the engine that the LTMS Reader extension for VS Code shares (`src/engine.mjs`): how a search folds
 identical copies of a transcript and counts the turns still to come, with the two places of the terminal's Search view
 that take what it gives (`src/app.mjs`, the row of more turns; `src/views.mjs`, the page's count of turns), and its
-tests. Besides it: a comment of `src/helper.mjs` made true, a test of the address prefix more, and a test's message in
-plain words. Every figure here was measured at this release's code unless it names another commit (0.1.3's code is
-895b381's).
+tests. Besides it: a comment of `src/helper.mjs` made true, a test of the address prefix more, and one assertion
+message, in two tests, in plain words. Every figure here was measured at this release's code unless it names another
+commit (0.1.3's code is 895b381's).
 
 - **Identical copies across the pages of a search.** A page of a search is the turns from `skip`, at most `max`, of
   ltms's order (the newest file first, each file's turns together), so that a page boundary can fall between a
@@ -29,16 +29,16 @@ plain words. Every figure here was measured at this release's code unless it nam
   come again. A copy whose turns are not is kept, marked, on any page, one without the copy shown too. On a page, the
   copy Claude Code keeps is the one shown where it holds the same turns as the copy in which they first come, as before;
   where the page splits the two, the turns are shown under the copy in which they first come, marked as a copy; a page
-  that holds only turns that came before it keeps the copy first by place, marked, as before. The row of more turns
-  counts only the turns to come that are not repeated ones, and the next page starts at the first of them: the same
-  project now gives "the next 5 of 5 more matching turns", and a second page of the transcript's last 5, the copy's 45
-  folded, with no row of more turns. For a host, the engine's search result (`searchFor`) has two fields more: `shown`,
-  the turns on the page, and `more`, `{ skip, turns, left }` (the next page's start, its turns, and all the turns to
-  come) or `null`; its `coverage` is now ltms's line for every matching turn, so that its `shown` and `left` are not the
-  page's. A search of one file (the reader given a `.jsonl`) has no copies, and is as before. ltms now prints every
-  matching turn: on its own synthetic transcripts, 228 to 299 bytes a turn on average for three words, the longest 924;
-  and it holds the lines it prints until it has them all, so that a search of very many matching turns takes more of
-  ltms's memory than one page did (not measured).
+  that holds only turns that came before it keeps the copy first by place, as before, marked as a copy unless it is the
+  one Claude Code keeps. The row of more turns counts only the turns to come that are not repeated ones, and the next
+  page starts at the first of them: the same project now gives "the next 5 of 5 more matching turns", and a second page
+  of the transcript's last 5, the copy's 45 folded, with no row of more turns. For a host, the engine's search result
+  (`searchFor`) has two fields more: `shown`, the turns on the page, and `more`, `{ skip, turns, left }` (the next
+  page's start, its turns, and all the turns to come) or `null`; its `coverage` is now ltms's line for every matching
+  turn, so that its `shown` and `left` are not the page's. A search of one file (the reader given a `.jsonl`) has no
+  copies, and is as before. ltms now prints every matching turn: on its own synthetic transcripts, 228 to 299 bytes a
+  turn on average for three words, the longest 924; and it holds the lines it prints until it has them all, so that a
+  search of very many matching turns takes more of ltms's memory than one page did (not measured).
 - **The comment above each parse's reading (`src/helper.mjs`).** It said that a host reading a turn in pages sees the
   file change between two; it now says that the host sees a change of the file's size, mtime or inode, and not one that
   keeps all three, as 0.1.3's notes say: the reading is the same three, and while the parse made before the change is
