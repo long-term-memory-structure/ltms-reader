@@ -41,20 +41,22 @@ commit (0.1.3's code is 895b381's).
   turn, so that its `shown` and `left` are not the page's. A search of one file (the reader given a `.jsonl`) has no
   copies, and is as before. ltms now prints every matching turn: on its own synthetic transcripts, 228 to 299 bytes a
   turn on average for three words, the longest 924; and it holds the lines it prints until it has them all, so that a
-  search of very many matching turns takes more of ltms's memory than one page did (not measured).
+  search of very many matching turns takes more of ltms's memory than one page did: on synthetic transcripts holding
+  100,000 matching turns, its peak resident memory was 408,144 kB with `--max 0` and 374,728 kB with `--max 100` (ltms
+  0.3.1's own search, one run of each).
 - **The comment above each parse's reading (`src/helper.mjs`).** It said that a host reading a turn in pages sees the
   file change between two; it now says that the host sees a change of the file's size, mtime or inode, and not one that
   keeps all three, as 0.1.3's notes say: the reading is the same three, and while the parse made before the change is
   kept (the cache keys it by them), that parse answers. No code changed.
-- Tests: 466 → 476, run on 2026-11-29 at this release's code (Node 26.13.1: 476 passing; on a second machine: (runs
-  pending); Node 24.22.3, 22.23.3 and 20.20.2 in docker: 468 passing, 0 failing, 8 skipped, as their images have no GNU
-  FriBidi, no python3, which the five tests of FriBidi's library run, and no Electron; each line the same under
-  `NODE_OPTIONS=--max-old-space-size=100` and `=500`, but Node 20.20.2 under `=100`, where the process of the record
-  view's tests was ended by SIGABRT in some runs, Node's heap running out in its test of a record nested 990 deep, the
-  tests before it passing: in 0 of 5 runs of the whole suite and 7 of 20 runs of that file alone; 0.1.3's Tests line has
-  one earlier set of such runs, 0.1.2's one and 0.1.1's three). Ten are new: seven for identical copies across the pages
-  of a search and for a search of one file (`test/search-copies.test.mjs`), two for ltms's lines as the engine reads
-  them (`test/engine.test.mjs`), and one for the address prefix of a name holding combining marks
+- Tests: 466 → 476, run on 2026-11-29 at this release's code (Node 26.13.1: 476 passing; Node 24.18.0, on a second
+  machine: 476 passing; Node 24.22.3, 22.23.3 and 20.20.2 in docker: 468 passing, 0 failing, 8 skipped, as their images
+  have no GNU FriBidi, no python3, which the five tests of FriBidi's library run, and no Electron; each line the same
+  under `NODE_OPTIONS=--max-old-space-size=100` and `=500`, but Node 20.20.2 under `=100`, where the process of the
+  record view's tests was ended by SIGABRT in some runs, Node's heap running out in its test of a record nested 990
+  deep, the tests before it passing: in 0 of 5 runs of the whole suite and 7 of 20 runs of that file alone; 0.1.3's
+  Tests line has one earlier set of such runs, 0.1.2's one and 0.1.1's three). Ten are new: seven for identical copies
+  across the pages of a search and for a search of one file (`test/search-copies.test.mjs`), two for ltms's lines as the
+  engine reads them (`test/engine.test.mjs`), and one for the address prefix of a name holding combining marks
   (`test/address-prefix.test.mjs`). Six of the seven fail on 0.1.3's code (895b381, with the new files), each on its
   defect: the copy split from its transcript by a page boundary marked as read differently; the row of more turns giving
   7 where 2 are to come; the copy changed between two pages, on a page without the copy shown, not marked, in each of
