@@ -24,7 +24,9 @@ class Refusal extends Error { constructor(kind, message) { super(message); this.
 
 const cache = new Map();   // key → { t, bytes }, the most recently used last
 // Each parse's reading: the file's size, mtime and inode when it was read, which its key in the cache holds too. An
-// answer from a start gives it (turn), so that a host reading a turn in pages sees the file change between two.
+// answer from a start gives it (turn), so that a host reading a turn in pages sees a change of the file between two
+// pages that changed one of the three. A change that keeps all three is not seen: the reading is the same three, and
+// while the parse made before the change is kept (the cache keys it by them), it is that parse that answers.
 const readings = new WeakMap();
 /** Open one transcript as load() does, and return its descriptor and its stat; the caller closes it. */
 function openChecked(file, dir) {
