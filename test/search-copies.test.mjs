@@ -20,8 +20,9 @@ mkdirSync(root);
 test.after(() => rmSync(top, { recursive: true, force: true }));
 
 const Q = 'pagewords';
-/** A session of n turns, each prompt holding the query's word unless `plain(k)`; every record at the given time. */
-const session = (name, n, time, plain = () => false) => {
+/** A session of n turns, each prompt holding the query's word unless `plain(k)`, a reply holding it where `inReply(k)`;
+ *  every record at the given time. */
+const session = (name, n, time, plain = () => false, inReply = () => false) => {
   const sid = name.slice(0, 36), base = { isSidechain: false, userType: 'external', cwd: '/work/pages', sessionId: sid, version: '2.1.300', gitBranch: 'main', entrypoint: 'cli' };
   const usage = { input_tokens: 10, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, output_tokens: 5 };
   const lines = [];
@@ -29,7 +30,7 @@ const session = (name, n, time, plain = () => false) => {
   const rec = (r) => { const uuid = `${sid.slice(0, 8)}-0000-4000-8000-${String(lines.length + 1).padStart(12, '0')}`; lines.push(JSON.stringify({ ...base, parentUuid: parent, uuid, timestamp: time, ...r })); parent = uuid; };
   for (let k = 1; k <= n; k++) {
     rec({ type: 'user', message: { role: 'user', content: `question ${k} about ${plain(k) ? 'something else' : Q}` }, promptSource: 'typed' });
-    rec({ type: 'assistant', message: { id: `msg_${k}`, type: 'message', role: 'assistant', model: 'm', content: [{ type: 'text', text: `answer ${k}` }], stop_reason: 'end_turn', usage }, requestId: `req_${k}` });
+    rec({ type: 'assistant', message: { id: `msg_${k}`, type: 'message', role: 'assistant', model: 'm', content: [{ type: 'text', text: `answer ${k}${inReply(k) ? ` on ${Q}` : ''}` }], stop_reason: 'end_turn', usage }, requestId: `req_${k}` });
   }
   return `${lines.join('\n')}\n`;
 };
@@ -117,11 +118,12 @@ test("the pager counts the turns still to come without a copy's: a split transcr
 });
 
 test('a copy that ltms read with other turns than the copy shown, between two pages, is still reported as read differently', async () => {
-  for (const [what, changed, mirrorTurns, more] of [
+  for (const [n, [what, changed, mirrorTurns, more]] of [
     ['a turn more in the copy', session(A, 4, DAY(1)), ['abababab:T001', 'abababab:T002', 'abababab:T003'], { skip: 6, next: 1, left: 1 }],
     ['a turn of the copy no longer matching', session(A, 3, DAY(1), (k) => k === 2), ['abababab:T001', 'abababab:T003'], null],
-  ]) {
-    const p = `-changed-${mirrorTurns.length}`, text = session(A, 3, DAY(1));
+    ['as many matching turns, one matching in another record (its reply, not its prompt)', session(A, 3, DAY(1), (k) => k === 2, (k) => k === 2), ['abababab:T001', 'abababab:T002', 'abababab:T003'], null],
+  ].entries()) {
+    const p = `-changed-${n}`, text = session(A, 3, DAY(1));
     const live = put(p, A, text), mirror = put(p, `mirror/${A}`, text);
     const plain = new Engine({ root, env: childEnv(process.env) });
     try {
