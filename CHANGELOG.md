@@ -26,12 +26,15 @@ commit (0.1.3's code is 895b381's).
   records, in order); the page is cut there: the very lines `ltms search --skip --max` prints, its files numbered as
   ltms numbers them. A copy whose turns are the ones ltms read in the copy Claude Code keeps, as many and with the same
   digest, is that transcript again: its turns are shown where they first come in ltms's order, and folded wherever they
-  come again. A copy whose turns are not is kept, marked, on any page, one without the copy shown too. On a page, the
-  copy Claude Code keeps is the one shown where it holds the same turns as the copy in which they first come, as before;
-  where the page splits the two, the turns are shown under the copy in which they first come, marked as a copy; a page
-  that holds only turns that came before it keeps the copy first by place, as before, marked as a copy unless it is the
-  one Claude Code keeps. The row of more turns counts only the turns to come that are not repeated ones, and the next
-  page starts at the first of them: the same project now gives "the next 5 of 5 more matching turns", and a second page
+  come again, but on a page that holds only turns that came before it (below). A copy whose turns are not is kept,
+  marked, on any page, one without the copy shown too. On a page, the copy Claude Code keeps is the one shown where it
+  holds the same turns as the copy in which they first come, as before; where the page splits the two, the turns are
+  shown under the copy in which they first come, marked as a copy; a page that holds only turns that came before it
+  keeps the copy first by place, as before, marked as a copy unless it is the one Claude Code keeps. The row of more
+  turns counts only the turns to come that are not repeated ones, and the next page starts at the first of them, so that
+  it never leads to a page of repeats alone, and following it shows each turn once, also where another file comes
+  between a transcript's copies in ltms's order (a transcript as recent as theirs whose path sorts between them, or a
+  copy that ltms read differently): the same project now gives "the next 5 of 5 more matching turns", and a second page
   of the transcript's last 5, the copy's 45 folded, with no row of more turns. For a host, the engine's search result
   (`searchFor`) has two fields more: `shown`, the turns on the page, and `more`, `{ skip, turns, left }` (the next
   page's start, its turns, and all the turns to come) or `null`; its `coverage` is now ltms's line for every matching
@@ -43,34 +46,48 @@ commit (0.1.3's code is 895b381's).
   file change between two; it now says that the host sees a change of the file's size, mtime or inode, and not one that
   keeps all three, as 0.1.3's notes say: the reading is the same three, and while the parse made before the change is
   kept (the cache keys it by them), that parse answers. No code changed.
-- Tests: 466 → 471, run on 2026-11-29 at this release's code (Node 26.13.1: 471 passing; on a second machine: (runs
-  pending); Node 24.22.3, 22.23.3 and 20.20.2 in docker: 463 passing, 0 failing, 8 skipped, as their images have no GNU
-  FriBidi, no python3, which the five tests of FriBidi's library run, and no Electron; each line the same under
-  `NODE_OPTIONS=--max-old-space-size=100` and `=500`, but Node 20.20.2 under `=100`, where the process of the record
-  view's tests was ended by SIGABRT in some runs, Node's heap running out in its test of a record nested 990 deep, the
-  tests before it passing: in 2 of 5 runs of the whole suite and 5 of 20 runs of that file alone; 0.1.3's Tests line has
-  one earlier set of such runs, 0.1.2's one and 0.1.1's three). Five are new: four for identical copies across the pages
-  of a search (`test/search-copies.test.mjs`) and one for the address prefix of a name holding combining marks
-  (`test/address-prefix.test.mjs`). The four fail on 0.1.3's code (895b381, with the new file), each on its defect: the
-  copy split from its transcript by a page boundary marked as read differently; the row of more turns giving 7 where 2
-  are to come; the copy changed between two pages, on a page without the copy shown, not marked, in each of the three
-  ways it is changed (a turn more, a turn no longer matching, as many matching turns with one in another record); and,
-  over every page of a small project (9 matching turns, 5 distinct; a copy listed after its transcript, one before it),
-  the row of more turns at the first page (8 where 4 are to come). Each figure they expect is computed from ltms's own
-  listing of every matching turn, not by the engine. The prefix test passes on 0.1.3's code and on this release's, the
-  rule giving each mark its own character, and fails on copies of the code that normalise the name first: with NFC (a
-  letter and its mark joined into one character) it alone of the file's 12 tests, with NFD (a letter parted from its
-  mark) it and two more. The engine's change was also checked on eight copies of this release's code changed on purpose,
-  the five files of the search's tests (64 tests) run on each after they ran with no failure on the unchanged copy: a
-  copy taken for its transcript again by the count of its turns alone (1 test fails), or by a digest of their ids alone
-  (1), both by the change to as many matching turns with one in another record; the turns taken to first come in the
-  copy Claude Code keeps (1); the turns to come counted with the repeated ones (2); the next page started right after
-  the page (2); the copy Claude Code keeps not shown where it holds the same turns as the copy in which they first come
-  (1); the page's files keeping ltms's numbers for every turn (1); the page one turn late (12). Of the 466, the two
-  tests of `test/escapes.test.mjs` in which a shell has taken the terminal back give their order check's message in
-  plain words now, without the label it began with; no assertion changed, and no other test. Not run at this release's
-  code: the runs by which 0.1.1's Tests line says what that abort needs, and those in which the record opened under
-  `=114`.
+- Tests: 466 → 476 (runs pending). Ten are new: seven for identical copies across the pages of a search and for a search
+  of one file (`test/search-copies.test.mjs`), two for ltms's lines as the engine reads them (`test/engine.test.mjs`),
+  and one for the address prefix of a name holding combining marks (`test/address-prefix.test.mjs`). Six of the seven
+  fail on 0.1.3's code (895b381, with the new files), each on its defect: the copy split from its transcript by a page
+  boundary marked as read differently; the row of more turns giving 7 where 2 are to come; the copy changed between two
+  pages, on a page without the copy shown, not marked, in each of the four ways it is changed, each also alone (a turn
+  more, a turn no longer matching, as many matching turns with one in another record, and as many in the same records
+  with one of another channel, its prompt sent by the SDK); over every page of a small project (9 matching turns, 5
+  distinct; a copy listed after its transcript, one before it), the row of more turns at the first page (8 where 4 are
+  to come); following the pager where another file comes between a transcript's copies in ltms's order (a transcript as
+  recent as theirs whose path sorts between them, or a copy that ltms reads with a turn more), the copy's turns shown
+  again (8 turns where 5 are distinct, in pages of 1; the second project also alone); and, where the copy Claude Code
+  keeps is read with no matching turn, its two copies folded into one, not marked. The seventh, the search of one file,
+  passes on 0.1.3's code and on this release's: its row of more turns is ltms's own count. Each test over a project
+  first checks its fixture's order in ltms's own listing of every matching turn; the figures of the test over every page
+  and of the one that follows the pager across a file between copies are computed from that listing, and those of the
+  search of one file from ltms's own count for each page, not by the engine; the other tests' figures are written out
+  from their fixtures. The first test also reads the Search view's second line on its first two pages ("turns 1 to 3 of
+  10", then "turns 4 to 6 of 10"). The two of `test/engine.test.mjs` pass on 0.1.3's code and on this release's: among
+  ltms's lines, an empty one is none, one that is not JSON refuses the search, and a file outside the root or in no
+  project is left out, the log saying so; and a line that is JSON but not an object refuses the search, in time. The
+  prefix test passes on 0.1.3's code and on this release's, the rule giving each mark its own character, and fails on
+  copies of the code that normalise the name first: with NFC (a letter and its mark joined into one character) it alone
+  of the file's 12 tests, with NFD (a letter parted from its mark) it and two more. The change was also checked on 23
+  copies of this release's code changed on purpose (21 in `src/engine.mjs`, one each in `src/app.mjs` and
+  `src/views.mjs`), the five files of the search's tests (69 tests) run on each after they ran with no failure on the
+  unchanged copy: a copy taken for its transcript again by the count of its turns alone (1 test fails), or by a digest
+  of their ids alone (1), both by the change to as many matching turns with one in another record, or by a digest
+  without their channels (1, by the change of channel); the turns taken to first come in the copy Claude Code keeps (1);
+  the copies compared with the first of them present, the copy Claude Code keeps or not (1); the turns to come counted
+  with the repeated ones (3); the next page started right after the page (2); the copy Claude Code keeps not shown where
+  it holds the same turns as the copy in which they first come (1); the copy first by place kept wherever the copy in
+  which the turns first come is not on the page (2), or on every page that holds a repeated turn (2); no page taken for
+  one of repeats alone, so that such a page shows no turn (5); the page's files keeping ltms's numbers for every turn
+  (2), or given another file's prefix and last time (1); the page one turn late (15); an empty line among ltms's lines
+  taken for one that is not JSON (1); a line that is not JSON let through (1); a file outside the root kept (1); an
+  error of the line filter thrown in the stream's handler (1), or caught, the run not refused with it (1); the hash the
+  filter digests with not imported (18); the row of more turns of a search of one file always shown (1); the Search
+  view's count of the page's turns taken from ltms's coverage (1). One such copy passes them: the lines after an error
+  of the line filter still read, which changes nothing a caller sees, the run refused with that error either way. Of the
+  466, the two tests of `test/escapes.test.mjs` in which a shell has taken the terminal back give their order check's
+  message in plain words now, without the label it began with; no assertion changed, and no other test.
 
 ## 0.1.3 (2026-11-29)
 

@@ -4,9 +4,11 @@ A full-screen reader of your own Claude Code sessions, in the terminal: the proj
 session's turns, a turn's prompt, replies and tool calls, and the text behind every address. Read-only, local, no
 network. It is built on [ltms](https://github.com/long-term-memory-structure/long-term-memory-structure)
 (`long-term-memory-structure`), its one dependency: the sessions, turns, calls and hits it
-lists are the ones `ltms index`, `ltms search` and `ltms skeleton` print, with their addresses and counts, so an
-address on its screen is one an agent can be given as it is. Beside them it shows the transcript's own text: a
-prompt's first line, a call's input, and a channel's or a tool's name where ltms prints `(withheld)`, made visible.
+lists are the ones `ltms index`, `ltms search` and `ltms skeleton` print, with their addresses and counts, so an address
+on its screen is one an agent can be given as it is (a search's row of more turns gives the reader's own count: the
+turns to come without those that identical copies of a transcript repeat). Beside them it shows the transcript's own
+text: a prompt's first line, a call's input, and a channel's or a tool's name where ltms prints `(withheld)`, made
+visible.
 
 ## Run it
 
