@@ -451,7 +451,9 @@ export function search(state, cols, rows) {
   const title = `ltms-reader  Search "${label(v.q)}"  ${v.scopeShown}`;
   if (v.error) return frame(state, cols, rows, { title, sub: 'ltms search could not run', body: errorBody(v.error, cols) });
   if (!d) return frame(state, cols, rows, { title, sub: 'ltms search reads every transcript in scope', body: loadingBody(v, state, 'searching with ltms search') });
-  const c = d.coverage, shown = c?.shown?.turns ?? d.hits.length;
+  // the turns on the page, as ltms numbers them: the engine says how many (its coverage is of every matching turn);
+  // a search of one file, ltms's coverage
+  const c = d.coverage, shown = d.shown ?? c?.shown?.turns ?? d.hits.length;
   const sub = `turns ${num(shown ? d.skip + 1 : 0)} to ${num(d.skip + shown)} of ${num(c?.hits?.turns ?? 0)}  ${((d.ms ?? 0) / 1000).toFixed(1)} s`;
   const tw = widest(v.rows, 'tap', (r) => (r.kind === 'hit' || r.kind === 'file' ? width(label(r.ta ?? r.p)) : null), 8, 26);
   const h = bodyHeight(rows, false);

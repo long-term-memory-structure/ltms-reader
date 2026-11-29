@@ -2,7 +2,8 @@
 // the projects under the root, a project's sessions (`ltms index`), a session's turns and any record in it (the helper,
 // on ltms's library), and search (`ltms search`). `index` and `search` run ltms's own CLI (#ltms/cli, which the host
 // package maps: ltms-reader to its dependency's, the extension to its vendored copy's), so the lines the page draws are
-// the lines an agent reads from the same command.
+// the lines an agent reads from the same command (a search's page: those of `ltms search --skip --max`, cut here from
+// every matching turn ltms prints).
 //
 // Names come from the page; paths never do. A project is a directory name the root lists; a transcript is its path in
 // that project ('/'-separated), any regular .jsonl at any depth that ltms's own walk would read (src/layout.mjs). Every
@@ -13,6 +14,7 @@
 // device, inode, size and time) are one transcript: one row, one target for an address, its hits shown once, and the
 // others named as its copies. Same name, other bytes: other versions, each kept, each naming the others.
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { lstatSync, readdirSync, realpathSync } from 'node:fs';
 import { open as openFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -59,8 +61,9 @@ const baseName = (rel) => rel.slice(rel.lastIndexOf('/') + 1);
 const isName = (s) => typeof s === 'string' && s !== '.' && s !== '..' && PLAIN.test(s) && s.length <= 255;
 const kindOf = (p) => { try { const s = lstatSync(p); return s.isSymbolicLink() ? 'link' : s.isDirectory() ? 'dir' : s.isFile() ? 'file' : 'other'; } catch { return 'none'; } };
 
-/** Run ltms's CLI and collect its JSON lines. Never through a shell: the query is one argument. */
-export function runLtms(args, { runtime = process.execPath, env = childEnv(), signal, maxStdout = 256 * 1024 * 1024, maxStderr = 64 * 1024 } = {}) {
+/** Run ltms's CLI and collect its JSON lines. Never through a shell: the query is one argument. keep(line), when given,
+ *  is shown each line as it is read and says whether to collect it: the limit counts the lines collected. */
+export function runLtms(args, { runtime = process.execPath, env = childEnv(), signal, maxStdout = 256 * 1024 * 1024, maxStderr = 64 * 1024, keep = null } = {}) {
   return new Promise((resolve, reject) => {
     const t0 = Date.now();
     const child = spawn(runtime, [CLI, ...args], { env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
@@ -69,9 +72,16 @@ export function runLtms(args, { runtime = process.execPath, env = childEnv(), si
     const onAbort = () => child.kill();
     signal?.addEventListener('abort', onAbort, { once: true });
     onLines(child.stdout, (l) => {
+      let v;
+      if (keep) {
+        if (l === '' || over) return;
+        try { v = JSON.parse(l); } catch { bad++; return; }
+        if (!keep(v)) return;
+      }
       size += l.length + 1;
       if (size > maxStdout) { if (!over) { over = true; child.kill(); } return; }
       if (l === '') return;
+      if (keep) { lines.push(v); return; }
       try { lines.push(JSON.parse(l)); } catch { bad++; }
     });
     child.stderr.setEncoding('utf8');
@@ -437,7 +447,15 @@ export class Engine {
   record(project, file, line, whole = false) { const { abs, name } = this.sessionFile(project, file); return this.helper.request('record', { file: abs, dir: path.dirname(abs), name, line, whole }); }
   window(project, file, line, field, at) { const { abs, name } = this.sessionFile(project, file); return this.helper.request('window', { file: abs, dir: path.dirname(abs), name, line, field, at }); }
 
-  /** `ltms search` over one project, or over every project (project null). A new search cancels the one running. */
+  /**
+   * `ltms search` over one project, or over every project (project null). A new search cancels the one running.
+   * ltms is asked for every matching turn (`--max 0`), which it prints in its order (the newest file first, each file's
+   * turns in order), and the page is cut here: the turns from `skip`, at most `max`, the very lines `ltms search --skip
+   * <skip> --max <max>` prints, its files numbered as it numbers them; `shown` is how many they are, `coverage` ltms's
+   * line for every turn. So identical copies are decided over every matching turn, not over one page (below), and
+   * `more` says what comes after the page without their repeated turns: { skip, turns, left }, the next page's start,
+   * its turns and all the turns to come, or null when none is to come.
+   */
   async searchFor({ project = null, q, skip = 0, max = 50, substring = false, kinds = null }) {
     if (typeof q !== 'string' || q.trim() === '' || q.length > 2000 || q.includes('\0')) throw new Refusal('bad-query', 'a query is one to 2,000 characters of text');
     if (!Number.isSafeInteger(skip) || skip < 0 || !Number.isSafeInteger(max) || max < 1 || max > 500) throw new Refusal('bad-query', 'skip is 0 or more, and max 1 to 500');
@@ -447,54 +465,88 @@ export class Engine {
     this.search?.abort();
     const ac = new AbortController();
     this.search = ac;
-    const args = ['search', '--max', String(max), '--skip', String(skip), ...(substring ? ['--substring'] : []), ...(kinds ? ['--kind', kinds.join(',')] : []), '--', q, dir];
-    const r = await runLtms(args, { runtime: this.runtime, env: this.env, signal: ac.signal });
+    const args = ['search', '--max', '0', ...(substring ? ['--substring'] : []), ...(kinds ? ['--kind', kinds.join(',')] : []), '--', q, dir];
+    // each file with a hit, by ltms's number: its line, where its turns begin in ltms's order (at), how many they are
+    // (n), and a digest of them (each turn's id, channel and records, in order); only the page's turns are collected
+    const seen = new Map();
+    let place = 0;
+    const keep = (l) => {
+      if (l.k === 'file') { seen.set(l.f, { line: l, at: place, n: 0, sum: createHash('sha256') }); return false; }
+      if (l.k !== 'hit') return true;
+      const s = seen.get(l.f);
+      if (s) { s.n++; s.sum.update(`${JSON.stringify({ ta: l.ta, ch: l.ch, at: l.at })}\n`); }
+      const on = place >= skip && place < skip + max;
+      place++;
+      return on;
+    };
+    const r = await runLtms(args, { runtime: this.runtime, env: this.env, signal: ac.signal, keep });
     if (this.search === ac) this.search = null;
-    const files = new Map();
-    for (const l of r.lines) {
-      if (l.k !== 'file') continue;
-      const rel = path.relative(this.root, String(l.path)).split(path.sep);
-      if (rel[0] === '..' || path.isAbsolute(rel.join('/')) || rel.length < 2) { this.log(`search: a file outside the root was left out (${l.path})`); continue; }
-      files.set(l.f, { f: l.f, p: l.p, last: l.last ?? null, project: rel[0], file: rel.slice(1).join('/'), copies: [], others: [], copyOf: null });
+    for (const s of seen.values()) s.sum = s.sum.digest('hex');
+    const page = r.lines.filter((l) => l.k === 'hit');
+    const number = new Map();   // ltms's number of a file on the page → its number on the page, in the order of its first turn
+    for (const h of page) if (!number.has(h.f)) number.set(h.f, number.size + 1);
+    const where = new Map(), files = new Map();
+    for (const [f, s] of seen) {
+      const rel = path.relative(this.root, String(s.line.path)).split(path.sep);
+      if (rel[0] === '..' || path.isAbsolute(rel.join('/')) || rel.length < 2) { if (number.has(f)) this.log(`search: a file outside the root was left out (${s.line.path})`); continue; }
+      where.set(f, { project: rel[0], file: rel.slice(1).join('/') });
     }
-    // identical copies (one name, the same bytes, in one project) hold the same hits. On this page, each group's copies
-    // are folded under the first of them present (by place); that one is marked as a copy when the copy shown first is not
-    // on this page. A copy is folded only when each of its hits on this page is one the kept copy has here too (the
-    // bytes are compared after ltms read them, and a file can change during a run); else it stays, marked.
-    const folded = new Set();
-    const hitsOf = new Map();
-    for (const l of r.lines) if (l.k === 'hit') { if (!hitsOf.has(l.f)) hitsOf.set(l.f, []); hitsOf.get(l.f).push(JSON.stringify({ ta: l.ta, ch: l.ch, at: l.at })); }
+    for (const [f, n] of number) {
+      const w = where.get(f), l = seen.get(f)?.line;
+      if (w && l) files.set(n, { f: n, p: l.p, last: l.last ?? null, project: w.project, file: w.file, copies: [], others: [], copyOf: null });
+    }
+    // identical copies (one name, the same bytes, in one project) hold the same turns where ltms read the same bytes in
+    // them; the bytes are compared after ltms read them, and a file can change during a run. A copy whose turns are the
+    // turns ltms read in the copy Claude Code keeps (the group's rep), every one in the same order and no other (their
+    // count and digest), is that transcript again: its turns are shown once, where they first come in ltms's order, and
+    // the other such copies repeat them (folded on a page, not counted as turns to come). A copy whose turns are not
+    // the rep's stays, marked (readDiffers), and its turns count.
+    const repeat = new Set(), groupOf = new Map();
     const byProject = new Map();
-    for (const f of files.values()) { if (!byProject.has(f.project)) byProject.set(f.project, []); byProject.get(f.project).push(f); }
-    for (const [proj, fs] of byProject) {
-      let dir; try { dir = this.projectDir(proj); } catch { continue; }
-      const want = new Set(fs.map((f) => baseName(f.file))), names = new Map();
-      for (const w of this.walkOf(dir).files) { const n = baseName(w.rel); if (want.has(n)) { if (!names.has(n)) names.set(n, []); names.get(n).push(w.rel); } }
+    for (const [f, w] of where) { if (!byProject.has(w.project)) byProject.set(w.project, new Map()); byProject.get(w.project).set(w.file, f); }
+    for (const [proj, numberOf] of byProject) {
+      let pdir; try { pdir = this.projectDir(proj); } catch { continue; }
+      const want = new Set([...numberOf.keys()].map(baseName)), names = new Map();
+      for (const w of this.walkOf(pdir).files) { const n = baseName(w.rel); if (want.has(n)) { if (!names.has(n)) names.set(n, []); names.get(n).push(w.rel); } }
       const shared = [...names.values()].filter((v) => v.length > 1).flat();
       if (!shared.length) continue;
       const groups = await this.groupsOf(proj, shared);
-      const present = new Map();   // a group's rep → its files on this page, by place
-      for (const f of fs) { const g = groups.get(f.file); if (!g) continue; f.others = g.others; if (!present.has(g.rep)) present.set(g.rep, []); present.get(g.rep).push(f); }
-      for (const [repName, here] of present) {
-        here.sort((a, b) => byPlace(a.file, b.file));
-        const keep = here[0], kept = new Set(hitsOf.get(keep.f) ?? []);
-        const g = groups.get(keep.file);
-        keep.copies = [g.rep, ...g.copies].filter((x) => x !== keep.file);
-        if (keep.file !== repName) keep.copyOf = repName;
-        for (const f of here.slice(1)) {
-          f.copies = [g.rep, ...g.copies].filter((x) => x !== f.file);
-          if ((hitsOf.get(f.f) ?? []).every((h) => kept.has(h))) { files.delete(f.f); folded.add(f.f); }
-          else { f.copyOf = repName; f.readDiffers = true; }
-        }
+      for (const g of new Set(groups.values())) {
+        const members = [g.rep, ...g.copies].filter((m) => numberOf.has(m)).map((m) => numberOf.get(m));
+        const rep = numberOf.has(g.rep) ? seen.get(numberOf.get(g.rep)) : null;
+        const same = new Set(members.filter((m) => rep && seen.get(m).n === rep.n && seen.get(m).sum === rep.sum));
+        const first = [...same].sort((a, b) => seen.get(a).at - seen.get(b).at)[0];
+        for (const m of same) if (m !== first) repeat.add(m);
+        const x = { g, same, first };
+        for (const m of members) groupOf.set(m, x);
       }
     }
-    const hitLines = r.lines.filter((l) => l.k === 'hit');
+    // on the page: the turns where they first come, under the copy Claude Code keeps where it holds the same ones here;
+    // a page that holds only repeats (the turns came before it) keeps the copy first by place, marked as a copy
+    const folded = new Set(), here = new Map();
+    for (const f of number.keys()) { const x = groupOf.get(f); if (x && files.has(number.get(f))) { if (!here.has(x)) here.set(x, []); here.get(x).push(f); } }
+    const fileOf = (f) => files.get(number.get(f)), turnsHere = (f) => page.filter((h) => h.f === f).map((h) => JSON.stringify([h.ta, h.ch, h.at])).join('\n');
+    for (const [{ g, same, first }, fs] of here) {
+      for (const f of fs) { const x = fileOf(f); x.others = g.others; x.copies = [g.rep, ...g.copies].filter((c) => c !== x.file); if (!same.has(f)) { x.copyOf = g.rep; x.readDiffers = true; } }
+      const ss = fs.filter((f) => same.has(f));
+      if (!ss.length) continue;
+      const rep = ss.find((f) => fileOf(f).file === g.rep);
+      const kept = ss.includes(first) ? (rep !== undefined && turnsHere(rep) === turnsHere(first) ? rep : first) : [...ss].sort((a, b) => byPlace(fileOf(a).file, fileOf(b).file))[0];
+      if (fileOf(kept).file !== g.rep) fileOf(kept).copyOf = g.rep;
+      for (const f of ss) if (f !== kept) { folded.add(number.get(f)); files.delete(number.get(f)); }
+    }
+    // after the page: the turns to come, those that are not repeats; the next page starts at the first of them
+    const shown = page.length, end = skip + shown;
+    let left = 0, from = null, next = 0;
+    for (const [f, s] of seen) if (!repeat.has(f) && s.at + s.n > Math.max(s.at, end)) { left += s.at + s.n - Math.max(s.at, end); if (from === null || Math.max(s.at, end) < from) from = Math.max(s.at, end); }
+    if (from !== null) for (const [f, s] of seen) if (!repeat.has(f)) next += Math.max(0, Math.min(s.at + s.n, from + max) - Math.max(s.at, from));
     return {
       q, project, skip, max, substring, kinds,
       coverage: r.lines.find((l) => l.k === 'coverage') ?? null,
       files: [...files.values()],
-      hits: hitLines.filter((l) => files.has(l.f)),
-      folded: { files: folded.size, turns: hitLines.filter((l) => folded.has(l.f)).length },
+      hits: page.filter((h) => files.has(number.get(h.f))).map((h) => ({ ...h, f: number.get(h.f) })),
+      folded: { files: folded.size, turns: page.filter((h) => folded.has(number.get(h.f))).length },
+      shown, more: left ? { skip: from, turns: next, left } : null,
       stderr: this.tidy(r.stderr.trim()), code: r.code, ms: r.ms,
     };
   }

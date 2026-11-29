@@ -88,8 +88,11 @@ export function searchRows(result) {
     if (f !== last) { rows.push({ kind: 'file', f: f.f, p: f.p, project: f.project, file: f.file, last: f.last, copies: f.copies?.length ?? 0 }); last = f; }
     rows.push({ kind: 'hit', ta: h.ta, ch: h.ch, at: Array.isArray(h.at) ? h.at : [], project: f.project, file: f.file });
   }
-  const c = result.coverage, shown = c?.shown?.turns ?? result.hits.length, left = c?.left ?? 0;
-  if (left > 0) rows.push({ kind: 'more', skip: result.skip + shown, next: Math.min(left, result.max), left });
+  // what comes after the page: the engine's count, without the turns that identical copies repeat (src/engine.mjs
+  // searchFor: more); a search of one file (src/sources.mjs) has no copies, and ltms's coverage says it
+  const c = result.coverage, left = c?.left ?? 0;
+  const more = result.more !== undefined ? result.more : left > 0 ? { skip: result.skip + (c?.shown?.turns ?? result.hits.length), turns: Math.min(left, result.max), left } : null;
+  if (more) rows.push({ kind: 'more', skip: more.skip, next: more.turns, left: more.left });
   return rows;
 }
 
