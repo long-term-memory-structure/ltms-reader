@@ -157,3 +157,28 @@ test("the session's title in the terminal shows the prefix ltms skeleton prints,
     assert.ok(title.startsWith(`ltms-reader  Session ${want}  `), `the title: ${JSON.stringify(title)}, its prefix the CLI's (${units(want)})`);
   } finally { app.dispose(); source.dispose?.(); }
 });
+
+// A combining mark (an accent, a Hebrew point) is a character of its own: the rule counts each as one, where it is
+// written, and never normalises the name. NFC would join a letter and the mark after it into one character, NFD would
+// part a letter that holds its mark in two, and both put a letter's marks in their canonical order: any of them gives
+// another prefix than ltms's for the file's name as it is on the disk.
+const MARK = String.fromCodePoint(0x301);                                                          // COMBINING ACUTE ACCENT
+const SHIN = String.fromCodePoint(0x5e9), SHIN_DOT = String.fromCodePoint(0x5c1), QAMATS = String.fromCodePoint(0x5b8);
+const MARKED = [
+  [`abcde${MARK}fghij.jsonl`, `abcde${MARK}fg`, 'a mark after its letter: one character, not joined to the letter'],
+  [`abcd${ACUTE_E}fghij.jsonl`, `abcd${ACUTE_E}fgh`, 'a letter that holds its mark: one character, not parted'],
+  [`abcdefge${MARK}x.jsonl`, 'abcdefge', 'a mark 9th: left out, its letter 8th'],
+  [`${SHIN}${SHIN_DOT}${QAMATS}${SHIN}${QAMATS}${SHIN_DOT}xyz.jsonl`, `${SHIN}${SHIN_DOT}${QAMATS}${SHIN}${QAMATS}${SHIN_DOT}xy`, "a letter's two points in either order, as written"],
+  [`agent-abcde${MARK}fghij.jsonl`, `agent-abcde${MARK}fg`, "an agent's: agent- and 8 characters, a mark one of them"],
+];
+
+test('the address prefix of a name holding combining marks: each mark one character, where it is written; the name never normalised (NFC or NFD)', () => {
+  for (const [name, want, what] of MARKED) {
+    if (RULE) assert.equal(units(ltms.addressPrefix(name)), units(want), `the installed ltms's own rule: ${JSON.stringify(name)} (${what})`);
+    assert.equal(units(prefixOf(name)), units(want), `${JSON.stringify(name)} (${what}): ${JSON.stringify(prefixOf(name))}`);
+  }
+  // and for a file of such a name on the disk, the prefix ltms skeleton prints is the reader's
+  const name = MARKED[0][0], file = path.join(top, name);
+  copyFileSync(path.join(FX, 'demo.jsonl'), file);
+  assert.equal(units(readTranscript(file).prefix), units(cliPrefix(skeleton(file))), `${JSON.stringify(name)}: readTranscript`);
+});
