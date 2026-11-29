@@ -1,5 +1,69 @@
 # Changelog
 
+## 0.1.4 (not yet released)
+
+One change to the engine that the LTMS Reader extension for VS Code shares (`src/engine.mjs`): how a search folds
+identical copies of a transcript and counts the turns still to come, with the two places of the terminal's Search view
+that take what it gives (`src/app.mjs`, the row of more turns; `src/views.mjs`, the page's count of turns), and its
+tests. Besides it: a comment of `src/helper.mjs` made true, a test of the address prefix more, and a test's message in
+plain words. Every figure here was measured at this release's code unless it names another commit (0.1.3's code is
+895b381's).
+
+- **Identical copies across the pages of a search.** A page of a search is the turns from `skip`, at most `max`, of
+  ltms's order (the newest file first, each file's turns together), so that a page boundary can fall between a
+  transcript's turns and those of its identical copy (the same name and the same bytes in one project, as in a mirror of
+  pinned sessions kept inside it). The engine asked ltms for the page alone, and folded a copy into the copy shown only
+  when each of the copy's turns on the page was one the copy shown had on the same page. Where a page boundary fell
+  between a transcript's turns and its copy's, the copy's turns on the page were the transcript's turns of a page
+  before: the copy was kept, and marked as one whose turns ltms read differently (the extension writes "it changed
+  during the search"), though the two files held the same bytes, and the terminal listed its turns again. On a page that
+  held the copy alone, nothing was compared, so a copy that had changed was not marked there. And the row of more turns
+  took ltms's count of the turns after the page, a copy's among them, and the next page began right after the page: at
+  0.1.3's code, a transcript of 55 matching turns and its copy, in pages of 50, gave "the next 50 of 60 more matching
+  turns" after the first page, where 5 were to come, and the second page kept the copy's 45 turns, marked. Now the
+  engine asks ltms for every matching turn (`--max 0`) and keeps, as it reads them, the page's turns and, for each file
+  with a hit, where its turns begin in ltms's order, how many they are and a digest of them (each turn's id, channel and
+  records, in order); the page is cut there: the very lines `ltms search --skip --max` prints, its files numbered as
+  ltms numbers them. A copy whose turns are the ones ltms read in the copy Claude Code keeps, as many and with the same
+  digest, is that transcript again: its turns are shown where they first come in ltms's order, and folded wherever they
+  come again. A copy whose turns are not is kept, marked, on any page, one without the copy shown too. On a page, the
+  copy Claude Code keeps is the one shown where it holds the same turns as the copy in which they first come, as before;
+  where the page splits the two, the turns are shown under the copy in which they first come, marked as a copy; a page
+  that holds only turns that came before it keeps the copy first by place, marked, as before. The row of more turns
+  counts only the turns to come that are not repeated ones, and the next page starts at the first of them: the same
+  project now gives "the next 5 of 5 more matching turns", and a second page of the transcript's last 5, the copy's 45
+  folded, with no row of more turns. For a host, the engine's search result (`searchFor`) has two fields more: `shown`,
+  the turns on the page, and `more`, `{ skip, turns, left }` (the next page's start, its turns, and all the turns to
+  come) or `null`; its `coverage` is now ltms's line for every matching turn, so that its `shown` and `left` are not the
+  page's. A search of one file (the reader given a `.jsonl`) has no copies, and is as before. ltms now prints every
+  matching turn: on its own synthetic transcripts, 228 to 299 bytes a turn on average for three words, the longest 924;
+  and it holds the lines it prints until it has them all, so that a search of very many matching turns takes more of
+  ltms's memory than one page did (not measured).
+- **The comment above each parse's reading (`src/helper.mjs`).** It said that a host reading a turn in pages sees the
+  file change between two; it now says that the host sees a change of the file's size, mtime or inode, and not one that
+  keeps all three, as 0.1.3's notes say: the reading is the same three, and while the parse made before the change is
+  kept (the cache keys it by them), that parse answers. No code changed.
+- Tests: 466 → 471 (runs pending). Five are new: four for identical copies across the pages of a search
+  (`test/search-copies.test.mjs`) and one for the address prefix of a name holding combining marks
+  (`test/address-prefix.test.mjs`). The four fail on 0.1.3's code (895b381, with the new file), each on its defect: the
+  copy split from its transcript by a page boundary marked as read differently; the row of more turns giving 7 where 2
+  are to come; the copy changed between two pages, on a page without the copy shown, not marked, in each of the three
+  ways it is changed (a turn more, a turn no longer matching, as many matching turns with one in another record); and,
+  over every page of a small project (9 matching turns, 5 distinct; a copy listed after its transcript, one before it),
+  the row of more turns at the first page (8 where 4 are to come). Each figure they expect is computed from ltms's own
+  listing of every matching turn, not by the engine. The prefix test passes on 0.1.3's code and on this release's, the
+  rule giving each mark its own character, and fails on copies of the code that normalise the name first: with NFC (a
+  letter and its mark joined into one character) it alone of the file's 12 tests, with NFD (a letter parted from its
+  mark) it and two more. The engine's change was also checked on eight copies of this release's code changed on purpose,
+  the five files of the search's tests (64 tests) run on each after they ran with no failure on the unchanged copy: a
+  copy taken for its transcript again by the count of its turns alone (1 test fails), or by a digest of their ids alone
+  (1), both by the change to as many matching turns with one in another record; the turns taken to first come in the
+  copy Claude Code keeps (1); the turns to come counted with the repeated ones (2); the next page started right after
+  the page (2); the copy Claude Code keeps not shown where it holds the same turns as the copy in which they first come
+  (1); the page's files keeping ltms's numbers for every turn (1); the page one turn late (12). Of the 466, the two
+  tests of `test/escapes.test.mjs` in which a shell has taken the terminal back give their order check's message in
+  plain words now, without the label it began with; no assertion changed, and no other test.
+
 ## 0.1.3 (2026-11-29)
 
 Two changes to the view layer that the LTMS Reader extension for VS Code shares (`src/view.mjs`, `src/helper.mjs`,
