@@ -43,8 +43,14 @@ commit (0.1.3's code is 895b381's).
   file change between two; it now says that the host sees a change of the file's size, mtime or inode, and not one that
   keeps all three, as 0.1.3's notes say: the reading is the same three, and while the parse made before the change is
   kept (the cache keys it by them), that parse answers. No code changed.
-- Tests: 466 → 471 (runs pending). Five are new: four for identical copies across the pages of a search
-  (`test/search-copies.test.mjs`) and one for the address prefix of a name holding combining marks
+- Tests: 466 → 471, run on 2026-11-29 at this release's code (Node 26.13.1: 471 passing; on a second machine: (runs
+  pending); Node 24.22.3, 22.23.3 and 20.20.2 in docker: 463 passing, 0 failing, 8 skipped, as their images have no GNU
+  FriBidi, no python3, which the five tests of FriBidi's library run, and no Electron; each line the same under
+  `NODE_OPTIONS=--max-old-space-size=100` and `=500`, but Node 20.20.2 under `=100`, where the process of the record
+  view's tests was ended by SIGABRT in some runs, Node's heap running out in its test of a record nested 990 deep, the
+  tests before it passing: in 2 of 5 runs of the whole suite and 5 of 20 runs of that file alone; 0.1.3's Tests line has
+  one earlier set of such runs, 0.1.2's one and 0.1.1's three). Five are new: four for identical copies across the pages
+  of a search (`test/search-copies.test.mjs`) and one for the address prefix of a name holding combining marks
   (`test/address-prefix.test.mjs`). The four fail on 0.1.3's code (895b381, with the new file), each on its defect: the
   copy split from its transcript by a page boundary marked as read differently; the row of more turns giving 7 where 2
   are to come; the copy changed between two pages, on a page without the copy shown, not marked, in each of the three
@@ -62,7 +68,9 @@ commit (0.1.3's code is 895b381's).
   the page (2); the copy Claude Code keeps not shown where it holds the same turns as the copy in which they first come
   (1); the page's files keeping ltms's numbers for every turn (1); the page one turn late (12). Of the 466, the two
   tests of `test/escapes.test.mjs` in which a shell has taken the terminal back give their order check's message in
-  plain words now, without the label it began with; no assertion changed, and no other test.
+  plain words now, without the label it began with; no assertion changed, and no other test. Not run at this release's
+  code: the runs by which 0.1.1's Tests line says what that abort needs, and those in which the record opened under
+  `=114`.
 
 ## 0.1.3 (2026-11-29)
 
