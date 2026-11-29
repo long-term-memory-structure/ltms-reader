@@ -303,16 +303,16 @@ npm test
 `npm test` runs `node --test test/*.test.mjs`, the pattern expanded by the shell, which runs the test files on Node 20,
 22, 24 and 26 alike. Given the folder `test/` instead, Node 20 runs every module under it as a test, the fixtures too,
 and Node 22 and 24 run none: they take the folder for a module, and fail. The whole suite was run on four Node lines on
-2026-11-29, at this release's code, by default with no failure: Node 26.13.1, 471 tests, 471 passed (GNU FriBidi 1.0.18
+2026-11-29, at this release's code, by default with no failure: Node 26.13.1, 476 tests, 476 passed (GNU FriBidi 1.0.18
 there, its command and its library); on a second machine (runs pending); Node 24.22.3, 22.23.3 and 20.20.2 in docker
-(the images node:24-slim, node:22-slim and node:20-slim, as a user who is not root), 471 tests each, 463 passed and 8
+(the images node:24-slim, node:22-slim and node:20-slim, as a user who is not root), 476 tests each, 468 passed and 8
 skipped, as there is no GNU FriBidi, no python3 (which the five tests of FriBidi's library run) and no Electron in them.
 Each with the pinned Unicode files named (`LTMS_READER_UCD`, `LTMS_READER_EAW`). So it was under
 `NODE_OPTIONS=--max-old-space-size=500` on each line, and under `=100` on each but Node 20 (where a test means no memory
 flag, it gives none, an empty `NODE_OPTIONS` or a process without it, instead of reading the environment's; and the test
 of a turn of 33,000 calls reads that turn in a process of its own, without `NODE_OPTIONS`): on Node 20 under `=100`, the
-process of the record view's tests was ended by SIGABRT in some runs: at this release's code, on 2026-11-29, in 2 of 5
-runs of the whole suite and 5 of 20 of that file alone; at 0.1.3's code, on 2026-11-28, in 3 of 5 and 5 of 20; at
+process of the record view's tests was ended by SIGABRT in some runs: at this release's code, on 2026-11-29, in 0 of 5
+runs of the whole suite and 7 of 20 of that file alone; at 0.1.3's code, on 2026-11-28, in 3 of 5 and 5 of 20; at
 0.1.2's code, on 2026-11-27, in 0 of 5 and 8 of 20; on 2026-11-22, at the code of 345fb01 (0.1.1's but for `--help`'s
 parenthetical, with its test, and comments), in 2 of 5 and 9 of 20 in the runs for 0.1.1's release and in 3 of 5 and 6
 of 20 in an independent re-check's, and at 3f8de47, 0.1.1's code, in 2 of 5 and 5 of 20 in more runs for 0.1.1's release
