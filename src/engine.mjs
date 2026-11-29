@@ -62,21 +62,23 @@ const isName = (s) => typeof s === 'string' && s !== '.' && s !== '..' && PLAIN.
 const kindOf = (p) => { try { const s = lstatSync(p); return s.isSymbolicLink() ? 'link' : s.isDirectory() ? 'dir' : s.isFile() ? 'file' : 'other'; } catch { return 'none'; } };
 
 /** Run ltms's CLI and collect its JSON lines. Never through a shell: the query is one argument. keep(line), when given,
- *  is shown each line as it is read and says whether to collect it: the limit counts the lines collected. */
+ *  is shown each line as it is read and says whether to collect it: the limit counts the lines collected. An error that
+ *  keep throws ends the run, and the run is refused with it. */
 export function runLtms(args, { runtime = process.execPath, env = childEnv(), signal, maxStdout = 256 * 1024 * 1024, maxStderr = 64 * 1024, keep = null } = {}) {
   return new Promise((resolve, reject) => {
     const t0 = Date.now();
     const child = spawn(runtime, [CLI, ...args], { env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
     const lines = [];
-    let size = 0, stderr = '', bad = 0, over = false;
+    let size = 0, stderr = '', bad = 0, over = false, failed = null;
     const onAbort = () => child.kill();
     signal?.addEventListener('abort', onAbort, { once: true });
     onLines(child.stdout, (l) => {
       let v;
       if (keep) {
-        if (l === '' || over) return;
+        if (l === '' || over || failed) return;
         try { v = JSON.parse(l); } catch { bad++; return; }
-        if (!keep(v)) return;
+        // an error thrown here would reach no caller (this runs in the stream's handler) and leave the run unsettled
+        try { if (!keep(v)) return; } catch (e) { failed = e; child.kill(); return; }
       }
       size += l.length + 1;
       if (size > maxStdout) { if (!over) { over = true; child.kill(); } return; }
@@ -90,6 +92,7 @@ export function runLtms(args, { runtime = process.execPath, env = childEnv(), si
     child.on('close', (code, sig) => {
       signal?.removeEventListener('abort', onAbort);
       if (signal?.aborted) return reject(new Refusal('cancelled', 'cancelled'));
+      if (failed) return reject(failed);
       if (over) return reject(new Refusal('too-large', `ltms printed more than ${Math.round(maxStdout / 1048576)} MB; ask for fewer at a time`));
       if (bad) return reject(new Refusal('bad-output', `ltms printed ${bad} line(s) that are not JSON`));
       resolve({ code, signal: sig, lines, stderr, ms: Date.now() - t0 });
@@ -498,9 +501,10 @@ export class Engine {
     // identical copies (one name, the same bytes, in one project) hold the same turns where ltms read the same bytes in
     // them; the bytes are compared after ltms read them, and a file can change during a run. A copy whose turns are the
     // turns ltms read in the copy Claude Code keeps (the group's rep), every one in the same order and no other (their
-    // count and digest), is that transcript again: its turns are shown once, where they first come in ltms's order, and
-    // the other such copies repeat them (folded on a page, not counted as turns to come). A copy whose turns are not
-    // the rep's stays, marked (readDiffers), and its turns count.
+    // count and digest), is that transcript again: its turns are shown where they first come in ltms's order, and the
+    // other such copies repeat them: never counted as turns to come, and folded on every page that holds a turn that is
+    // not a repeat, so that following the pager shows each turn once (below). A copy whose turns are not the rep's
+    // stays, marked (readDiffers), and its turns count.
     const repeat = new Set(), groupOf = new Map();
     const byProject = new Map();
     for (const [f, w] of where) { if (!byProject.has(w.project)) byProject.set(w.project, new Map()); byProject.get(w.project).set(w.file, f); }
@@ -522,8 +526,9 @@ export class Engine {
       }
     }
     // on the page: the turns where they first come, under the copy Claude Code keeps where it holds the same ones here;
-    // a page that holds only repeats (the turns came before it) keeps the copy first by place, marked as a copy
-    const folded = new Set(), here = new Map();
+    // the repeats folded, but on a page that holds only repeats (the turns came before it; the pager never leads
+    // there), which keeps the copy first by place, marked as a copy
+    const folded = new Set(), here = new Map(), onlyRepeats = page.every((h) => repeat.has(h.f));
     for (const f of number.keys()) { const x = groupOf.get(f); if (x && files.has(number.get(f))) { if (!here.has(x)) here.set(x, []); here.get(x).push(f); } }
     const fileOf = (f) => files.get(number.get(f)), turnsHere = (f) => page.filter((h) => h.f === f).map((h) => JSON.stringify([h.ta, h.ch, h.at])).join('\n');
     for (const [{ g, same, first }, fs] of here) {
@@ -531,8 +536,8 @@ export class Engine {
       const ss = fs.filter((f) => same.has(f));
       if (!ss.length) continue;
       const rep = ss.find((f) => fileOf(f).file === g.rep);
-      const kept = ss.includes(first) ? (rep !== undefined && turnsHere(rep) === turnsHere(first) ? rep : first) : [...ss].sort((a, b) => byPlace(fileOf(a).file, fileOf(b).file))[0];
-      if (fileOf(kept).file !== g.rep) fileOf(kept).copyOf = g.rep;
+      const kept = ss.includes(first) ? (rep !== undefined && turnsHere(rep) === turnsHere(first) ? rep : first) : onlyRepeats ? [...ss].sort((a, b) => byPlace(fileOf(a).file, fileOf(b).file))[0] : null;
+      if (kept !== null && fileOf(kept).file !== g.rep) fileOf(kept).copyOf = g.rep;
       for (const f of ss) if (f !== kept) { folded.add(number.get(f)); files.delete(number.get(f)); }
     }
     // after the page: the turns to come, those that are not repeats; the next page starts at the first of them
