@@ -1,8 +1,20 @@
-# GitHub Pages: this site's address, and the picture a link to it shows when it is shared
+# GitHub Pages: what this site is called, its address, and the picture a link to it shows when it is shared.
+# What each line is for: _layouts/default.html in long-term-memory-structure/theory, from where the page takes its look.
+title: "ltms-reader: read your Claude Code sessions in the terminal"
+site_name: "ltms-reader"
+description: "A full-screen reader of your own Claude Code sessions, in the terminal: projects, turns, prompts, replies and tool calls. Read-only, local, no network."
+work_type: SoftwareSourceCode
+person_is: author
+plugins: [jekyll-sitemap]
 remote_theme: long-term-memory-structure/theory
 url: https://reader.ltms.sh
 baseurl: ""
 defaults:
+  - scope:
+      path: "test"
+    values:
+      sitemap: false
+      robots: noindex   # a file of the program, not a page to read
   - scope:
       path: ""
     values:
